@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>五度圏（Circle of Fifths）＆メジャースケール練習アプリ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FAF8F5',
+            paper: '#FFFFFF',
+            navy: '#1E293B',
+            teal: {
+              DEFAULT: '#0F766E',
+              light: '#CCFBF1',
+              mid: '#14B8A6',
+            },
+            coral: {
+              DEFAULT: '#EA580C',
+              light: '#FFEDD5',
+              mid: '#F97316',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* カスタムスクロールバーと鍵盤のインタラクション演出 */
+    body {
+      background-color: #FAF8F5;
+      color: #1E293B;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .piano-key-white {
+      transition: background-color 0.12s ease, transform 0.06s ease;
+    }
+    .piano-key-white:active, .piano-key-white.playing {
+      transform: translateY(2px);
+    }
+    .piano-key-black {
+      transition: background-color 0.12s ease, transform 0.06s ease;
+    }
+    .piano-key-black:active, .piano-key-black.playing {
+      transform: translateY(2px);
+    }
+    /* 横スクロール時のスムーズな挙動 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-teal-light selection:text-navy">
+
+  <!-- ヘッダーバー -->
+  <header class="bg-navy text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-teal-mid flex items-center justify-center font-extrabold text-white shadow-inner">
+          5th
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">
+            五度圏＆メジャースケール練習帳
+          </h1>
+          <p class="text-[11px] text-slate-300 hidden sm:block">
+            頭で調号を整理して、鍵盤と耳で覚えるトレーニング
+          </p>
+        </div>
+      </div>
+
+      <!-- 表示オプション切り替え -->
+      <div class="flex items-center gap-2 text-xs">
+        <button id="toggleNoteLabelBtn" type="button"
+          class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 font-medium transition flex items-center gap-1.5 border border-slate-600">
+          <span class="w-2 h-2 rounded-full bg-teal-mid"></span>
+          <span id="noteLabelModeText">音名: C D E / ドレミ</span>
+        </button>
+        <button id="toggleSaxModeBtn" type="button"
+          class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 font-medium transition flex items-center gap-1.5 border border-slate-600">
+          <span>🎷 E♭管メモ: <strong id="saxModeStatus" class="text-coral-mid">OFF</strong></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl w-full mx-auto px-3 sm:px-6 py-5 space-y-6 flex-grow">
+
+    <!-- 1. 一番上：正確なピアノ鍵盤エリア（2オクターブ C4〜B5） -->
+    <section aria-label="ピアノ鍵盤エリア" class="bg-paper rounded-2xl shadow-sm border border-slate-200/80 p-3 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-navy text-white text-xs font-bold">1</span>
+          <h2 class="text-sm sm:text-base font-bold text-navy">ピアノ鍵盤（2オクターブ：C4〜B5）</h2>
+        </div>
+
+        <!-- 凡例と試聴ボタン -->
+        <div class="flex flex-wrap items-center gap-3 text-xs">
+          <div class="flex items-center gap-3 bg-cream px-2.5 py-1 rounded-lg border border-slate-200/80">
+            <span class="flex items-center gap-1">
+              <span class="w-3 h-3 rounded-sm bg-coral inline-block"></span>
+              <span class="font-medium text-slate-700">主音 (ルート)</span>
+            </span>
+            <span class="flex items-center gap-1">
+              <span class="w-3 h-3 rounded-sm bg-teal-mid inline-block"></span>
+              <span class="font-medium text-slate-700">♯/♭がつく音</span>
+            </span>
+            <span class="flex items-center gap-1">
+              <span class="w-3 h-3 rounded-sm bg-teal-light border border-teal-mid inline-block"></span>
+              <span class="font-medium text-slate-700">幹音</span>
+            </span>
+          </div>
+
+          <button id="playScaleBtn" type="button"
+            class="px-3.5 py-1.5 rounded-xl bg-teal hover:bg-teal/90 active:scale-95 text-white font-bold shadow-sm transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
+            </svg>
+            <span>スケールを試聴</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 厳密なHTML+SVG構造による2オクターブ鍵盤コンテナ -->
+      <div class="w-full overflow-x-auto pb-1 no-scrollbar">
+        <div id="pianoWrapper" class="min-w-[600px] w-full select-none">
+          <!-- JavaScriptで2オクターブ（白鍵14枚＋黒鍵10本：2本組・3本組×2）を厳密に描画 -->
+        </div>
+      </div>
+      <p class="text-[11px] text-slate-500 mt-2 flex flex-wrap justify-between gap-1">
+        <span>※ 鍵盤をタップ・クリックすると音が鳴ります（E-F間・B-C間は黒鍵なしの半音）。</span>
+        <span>公式：<strong>全・全・半・全・全・全・半</strong></span>
+      </p>
+    </section>
+
+    <!-- 2. 真ん中：ランダム・メジャースケール出題カード -->
+    <section aria-label="メジャースケール出題カード" class="bg-paper rounded-2xl shadow-md border border-slate-200/90 overflow-hidden">
+      <!-- カード上部ステータスバー -->
+      <div class="bg-slate-50 border-b border-slate-200/80 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-coral text-white text-xs font-bold">2</span>
+          <span class="text-xs sm:text-sm font-bold text-navy">ランダム・スケール出題</span>
+          <span id="questionCounterBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
+            第 1 問
+          </span>
+        </div>
+
+        <!-- フィルター選択（全12キー / ♯系のみ / ♭系のみ） -->
+        <div class="flex items-center gap-1 bg-slate-200/70 p-0.5 rounded-lg text-xs">
+          <button type="button" data-filter="all" class="filter-btn px-2.5 py-1 rounded-md font-bold bg-white text-navy shadow-xs transition">全12キー</button>
+          <button type="button" data-filter="sharp" class="filter-btn px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-navy transition">♯系のみ</button>
+          <button type="button" data-filter="flat" class="filter-btn px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-navy transition">♭系のみ</button>
+        </div>
+      </div>
+
+      <!-- 出題メインボディ -->
+      <div class="p-5 sm:p-8 text-center">
+        <p class="text-xs sm:text-sm font-semibold text-slate-500 mb-1">
+          頭の中で「♯か♭か」「どの音に調号がつくか」を思い浮かべてみよう
+        </p>
+
+        <!-- スケール名表示 -->
+        <div class="my-4 sm:my-6">
+          <div class="inline-flex flex-col items-center justify-center px-6 py-4 rounded-2xl bg-cream border-2 border-slate-200/90 min-w-[260px] sm:min-w-[340px]">
+            <span id="scaleKeyEn" class="text-4xl sm:text-5xl font-black tracking-tight text-navy">
+              A Major
+            </span>
+            <span id="scaleKeyJa" class="text-base sm:text-lg font-bold text-teal mt-1">
+              A メジャースケール（イ長調 / ラから始まる）
+            </span>
+          </div>
+        </div>
+
+        <!-- サックス（E♭管）向け移調メモ（ON時のみ表示） -->
+        <div id="saxMemoBox" class="hidden max-w-xl mx-auto mb-5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-left text-xs sm:text-sm text-amber-950">
+          <div class="font-bold flex items-center gap-1.5 text-amber-800 mb-1">
+            <span>🎷 アルトサックス（in E♭）での読み替えメモ</span>
+          </div>
+          <p id="saxMemoContent" class="leading-relaxed"></p>
+        </div>
+
+        <!-- 操作ボタン群 -->
+        <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4 mt-2">
+          <button id="toggleAnswerBtn" type="button"
+            class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-coral hover:bg-coral/90 active:scale-98 text-white font-bold text-sm sm:text-base shadow-sm transition flex items-center justify-center gap-2">
+            <svg id="eyeIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+            <span id="toggleAnswerText">答え・構成音を表示</span>
+          </button>
+
+          <button id="nextQuestionBtn" type="button"
+            class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-navy hover:bg-slate-800 active:scale-98 text-white font-bold text-sm sm:text-base shadow-sm transition flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>次のスケール（ランダム出題）</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 答え・解説パネル（初期状態は非表示） -->
+      <div id="answerPanel" class="hidden border-t-2 border-dashed border-slate-200 bg-slate-50/70 p-4 sm:p-7 space-y-6">
+        
+        <!-- 上段：調号の結論 ＆ 調号がつく順番ハイライト -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- 調号の数と種類 -->
+          <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-2xs flex flex-col justify-between">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">調号（Key Signature）</span>
+              <div class="mt-1 flex items-baseline gap-3">
+                <span id="answerSignatureBadge" class="text-2xl sm:text-3xl font-black text-coral">
+                  ♯ 3つ
+                </span>
+                <span id="answerAccidentalsList" class="text-sm sm:text-base font-bold text-navy">
+                  （ファ♯・ド♯・ソ♯）
+                </span>
+              </div>
+            </div>
+            <p id="answerRuleTip" class="mt-3 text-xs text-slate-600 bg-cream p-2.5 rounded-lg border border-slate-200/70 leading-relaxed">
+              <!-- ルールのワンポイント解説をJSで挿入 -->
+            </p>
+          </div>
+
+          <!-- 調号がつく順番のハイライト -->
+          <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-2xs space-y-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block">調号がつく順番ルール</span>
+            
+            <!-- ♯の順番 -->
+            <div>
+              <div class="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1">
+                <span>♯ の順番（ファから5度ずつ上昇）</span>
+                <span id="sharpOrderStatus" class="text-teal"></span>
+              </div>
+              <div id="sharpOrderRow" class="grid grid-cols-7 gap-1 text-center">
+                <!-- JSでファ・ド・ソ・レ・ラ・ミ・シを描画 -->
+              </div>
+            </div>
+
+            <!-- ♭の順番 -->
+            <div>
+              <div class="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1">
+                <span>♭ の順番（シから5度ずつ下降）</span>
+                <span id="flatOrderStatus" class="text-coral"></span>
+              </div>
+              <div id="flatOrderRow" class="grid grid-cols-7 gap-1 text-center">
+                <!-- JSでシ・ミ・ラ・レ・ソ・ド・ファを描画 -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 中段：スケールの8音リスト -->
+        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-2xs">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-bold text-navy">スケールの構成音（8音・クリックで単音試聴）</span>
+            <span class="text-[11px] text-slate-500">1(主音) - 2 - 3 - [半音] - 4 - 5 - 6 - 7 - [半音] - 8(オクターブ)</span>
+          </div>
+          <div id="scaleNotesGrid" class="grid grid-cols-4 sm:grid-cols-8 gap-2">
+            <!-- JSで8音のカードを描画 -->
+          </div>
+        </div>
+
+        <!-- 下段：SVG五線譜（ト音記号＋調号＋音符） -->
+        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-2xs">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-navy">五線譜イメージ（ト音記号・調号と音階）</span>
+            <span class="text-[11px] text-slate-500">※ 変化する音には臨時記号も併記しています</span>
+          </div>
+          <div class="w-full overflow-x-auto">
+            <div id="staffSvgContainer" class="min-w-[520px] flex justify-center">
+              <!-- JSで五線譜SVGを描画 -->
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 3. 下部／開閉式リファレンス：五度圏（Circle of Fifths）マップ -->
+    <section aria-label="五度圏リファレンス" class="bg-paper rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+      <button id="toggleCircleBtn" type="button" aria-expanded="false"
+        class="w-full px-4 sm:px-6 py-4 flex items-center justify-between text-left hover:bg-slate-50 transition">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-teal text-white text-xs font-bold">3</span>
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-navy">
+              五度圏（Circle of Fifths）＆ 音程公式マップ
+            </h2>
+            <p class="text-xs text-slate-500">
+              タップして開閉（現在出題中のキーの位置と、隣り合う調の関係を確認できます）
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 text-xs font-bold text-teal shrink-0">
+          <span id="circleToggleLabel">開く</span>
+          <svg id="circleChevron" class="w-5 h-5 transform transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+      </button>
+
+      <div id="circleReferenceBody" class="hidden border-t border-slate-200/80 p-4 sm:p-6 bg-cream/50">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          
+          <!-- 左側：インタラクティブ五度圏SVG -->
+          <div class="lg:col-span-7 flex flex-col items-center">
+            <div id="circleOfFifthsSvgWrapper" class="w-full max-w-[400px] aspect-square">
+              <!-- JSで12方位の五度圏SVGを描画 -->
+            </div>
+            <p class="text-[11px] text-slate-500 mt-2 text-center">
+              ※ 円上のキーをタップすると、そのスケールを直接出題できます。
+            </p>
+          </div>
+
+          <!-- 右側：理論のミニガイド -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
+              <h3 class="text-sm font-bold text-navy mb-2 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-coral"></span>
+                五度圏の見方（時計盤のイメージ）
+              </h3>
+              <ul class="text-xs text-slate-700 space-y-2 leading-relaxed">
+                <li>
+                  <strong class="text-navy">12時（Cメジャー）：</strong>♯も♭もゼロの基準点。
+                </li>
+                <li>
+                  <strong class="text-teal">右回り（時計回り）：</strong>完全5度ずつ上がり、♯が1つずつ増えます（G → D → A → E → B → F♯）。
+                </li>
+                <li>
+                  <strong class="text-coral">左回り（反時計回り）：</strong>完全5度ずつ下がり、♭が1つずつ増えます（F → B♭ → E♭ → A♭ → D♭）。
+                </li>
+              </ul>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
+              <h3 class="text-sm font-bold text-navy mb-2 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-teal"></span>
+                メジャースケールの公式
+              </h3>
+              <div class="grid grid-cols-7 gap-1 text-center text-xs font-bold my-2">
+                <div class="py-1.5 rounded bg-teal-light text-teal">全</div>
+                <div class="py-1.5 rounded bg-teal-light text-teal">全</div>
+                <div class="py-1.5 rounded bg-coral-light text-coral">半</div>
+                <div class="py-1.5 rounded bg-teal-light text-teal">全</div>
+                <div class="py-1.5 rounded bg-teal-light text-teal">全</div>
+                <div class="py-1.5 rounded bg-teal-light text-teal">全</div>
+                <div class="py-1.5 rounded bg-coral-light text-coral">半</div>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                3番目〜4番目と、7番目〜8番目の間だけが<strong>半音</strong>になります。♯系のスケールでは、主音の半音下の音が最後に増える♯になります。
+              </p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="max-w-5xl w-full mx-auto px-4 py-5 text-center text-xs text-slate-400">
+    Circle of Fifths & Major Scale Practice App — 頭で整理して、指と耳で覚える音楽理論トレーニング
+  </footer>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. 音楽理論データ定義（12種類のメジャースケール & 五度圏データ）
+     * ============================================================================
+     * midi: C4 = 60 を基準とした各構成音のMIDIノート番号（8音分）
+     * type: 'none' | 'sharp' | 'flat'
+     * count: 調号の数
+     */
+    const SCALES_DATA = [
+      {
+        id: 'C',
+        nameEn: 'C Major',
+        nameJa: 'C メジャースケール（ハ長調 / ドから始まる）',
+        type: 'none',
+        count: 0,
+        accidentalsJa: 'なし（すべて白鍵）',
+        notesEn: ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C'],
+        notesJa: ['ド', 'レ', 'ミ', 'ファ', 'ソ', 'ラ', 'シ', 'ド'],
+        midi: [60, 62, 64, 65, 67, 69, 71, 72],
+        alteredIndices: [], // 変化する音のインデックス（0〜7）
+        tip: 'ピアノの白鍵だけで「全・全・半・全・全・全・半」が成立する基準のスケールです。',
+        saxAltoKey: 'A Major（♯3つ：ファ♯・ド♯・ソ♯）',
+        circlePos: 0 // 12時の位置 (0〜11)
+      },
+      {
+        id: 'G',
+        nameEn: 'G Major',
+        nameJa: 'G メジャースケール（ト長調 / ソから始まる）',
+        type: 'sharp',
+        count: 1,
+        accidentalsJa: 'ファ♯',
+        notesEn: ['G', 'A', 'B', 'C', 'D', 'E', 'F#', 'G'],
+        notesJa: ['ソ', 'ラ', 'シ', 'ド', 'レ', 'ミ', 'ファ♯', 'ソ'],
+        midi: [67, 69, 71, 72, 74, 76, 78, 79],
+        alteredIndices: [6],
+        tip: '主音「ソ（G）」の半音下である「ファ♯（F♯）」1つだけに♯がつきます。',
+        saxAltoKey: 'E Major（♯4つ：ファ♯・ド♯・ソ♯・レ♯）',
+        circlePos: 1
+      },
+      {
+        id: 'D',
+        nameEn: 'D Major',
+        nameJa: 'D メジャースケール（ニ長調 / レから始まる）',
+        type: 'sharp',
+        count: 2,
+        accidentalsJa: 'ファ♯・ド♯',
+        notesEn: ['D', 'E', 'F#', 'G', 'A', 'B', 'C#', 'D'],
+        notesJa: ['レ', 'ミ', 'ファ♯', 'ソ', 'ラ', 'シ', 'ド♯', 'レ'],
+        midi: [62, 64, 66, 67, 69, 71, 73, 74],
+        alteredIndices: [2, 6],
+        tip: '主音「レ（D）」の半音下は「ド♯」。♯の順番通り「ファ → ド」の2つにつきます。',
+        saxAltoKey: 'B Major（♯5つ：ファ♯・ド♯・ソ♯・レ♯・ラ♯）',
+        circlePos: 2
+      },
+      {
+        id: 'A',
+        nameEn: 'A Major',
+        nameJa: 'A メジャースケール（イ長調 / ラから始まる）',
+        type: 'sharp',
+        count: 3,
+        accidentalsJa: 'ファ♯・ド♯・ソ♯',
+        notesEn: ['A', 'B', 'C#', 'D', 'E', 'F#', 'G#', 'A'],
+        notesJa: ['ラ', 'シ', 'ド♯', 'レ', 'ミ', 'ファ♯', 'ソ♯', 'ラ'],
+        midi: [69, 71, 73, 74, 76, 78, 80, 81],
+        alteredIndices: [2, 5, 6],
+        tip: '主音「ラ（A）」の半音下は「ソ♯」。順番通り「ファ → ド → ソ」の3つにつきます。',
+        saxAltoKey: 'F♯ Major（♯6つ：ファ♯・ド♯・ソ♯・レ♯・ラ♯・ミ♯）',
+        circlePos: 3
+      },
+      {
+        id: 'E',
+        nameEn: 'E Major',
+        nameJa: 'E メジャースケール（ホ長調 / ミから始まる）',
+        type: 'sharp',
+        count: 4,
+        accidentalsJa: 'ファ♯・ド♯・ソ♯・レ♯',
+        notesEn: ['E', 'F#', 'G#', 'A', 'B', 'C#', 'D#', 'E'],
+        notesJa: ['ミ', 'ファ♯', 'ソ♯', 'ラ', 'シ', 'ド♯', 'レ♯', 'ミ'],
+        midi: [64, 66, 68, 69, 71, 73, 75, 76],
+        alteredIndices: [1, 2, 5, 6],
+        tip: '主音「ミ（E）」の半音下は「レ♯」。「ファ → ド → ソ → レ」の4つに♯がつきます。',
+        saxAltoKey: 'C♯ Major（♯7つ）または D♭ Major（♭5つ）',
+        circlePos: 4
+      },
+      {
+        id: 'B',
+        nameEn: 'B Major',
+        nameJa: 'B メジャースケール（ロ長調 / シから始まる）',
+        type: 'sharp',
+        count: 5,
+        accidentalsJa: 'ファ♯・ド♯・ソ♯・レ♯・ラ♯',
+        notesEn: ['B', 'C#', 'D#', 'E', 'F#', 'G#', 'A#', 'B'],
+        notesJa: ['シ', 'ド♯', 'レ♯', 'ミ', 'ファ♯', 'ソ♯', 'ラ♯', 'シ'],
+        midi: [71, 73, 75, 76, 78, 80, 82, 83],
+        alteredIndices: [1, 2, 4, 5, 6],
+        tip: '黒鍵5本をすべて使うスケール！主音「シ（B）」の半音下「ラ♯」まで5つにつきます。',
+        saxAltoKey: 'A♭ Major（♭4つ：シ♭・ミ♭・ラ♭・レ♭）',
+        circlePos: 5
+      },
+      {
+        id: 'F#',
+        nameEn: 'F# Major',
+        nameJa: 'F♯ メジャースケール（嬰ヘ長調 / ファ♯から始まる）',
+        type: 'sharp',
+        count: 6,
+        accidentalsJa: 'ファ♯・ド♯・ソ♯・レ♯・ラ♯・ミ♯',
+        notesEn: ['F#', 'G#', 'A#', 'B', 'C#', 'D#', 'E#', 'F#'],
+        notesJa: ['ファ♯', 'ソ♯', 'ラ♯', 'シ', 'ド♯', 'レ♯', 'ミ♯', 'ファ♯'],
+        midi: [66, 68, 70, 71, 73, 75, 77, 78],
+        alteredIndices: [0, 1, 2, 4, 5, 6, 7],
+        tip: '6番目の「ミ♯（E♯）」は鍵盤上では白鍵の「ファ（F）」と同じ音になります（異名同音：G♭ Majorと同じ響き）。',
+        saxAltoKey: 'E♭ Major（♭3つ：シ♭・ミ♭・ラ♭）',
+        circlePos: 6
+      },
+      {
+        id: 'Db',
+        nameEn: 'Db Major',
+        nameJa: 'D♭ メジャースケール（変ニ長調 / レ♭から始まる）',
+        type: 'flat',
+        count: 5,
+        accidentalsJa: 'シ♭・ミ♭・ラ♭・レ♭・ソ♭',
+        notesEn: ['Db', 'Eb', 'F', 'Gb', 'Ab', 'Bb', 'C', 'Db'],
+        notesJa: ['レ♭', 'ミ♭', 'ファ', 'ソ♭', 'ラ♭', 'シ♭', 'ド', 'レ♭'],
+        midi: [61, 63, 65, 66, 68, 70, 72, 73],
+        alteredIndices: [0, 1, 3, 4, 5, 7],
+        tip: '♭系のコツ：最後につく♭の1つ前の♭がその調の主音になります（ソ♭の1つ前＝レ♭）。',
+        saxAltoKey: 'B♭ Major（♭2つ：シ♭・ミ♭）',
+        circlePos: 7
+      },
+      {
+        id: 'Ab',
+        nameEn: 'Ab Major',
+        nameJa: 'A♭ メジャースケール（変イ長調 / ラ♭から始まる）',
+        type: 'flat',
+        count: 4,
+        accidentalsJa: 'シ♭・ミ♭・ラ♭・レ♭',
+        notesEn: ['Ab', 'Bb', 'C', 'Db', 'Eb', 'F', 'G', 'Ab'],
+        notesJa: ['ラ♭', 'シ♭', 'ド', 'レ♭', 'ミ♭', 'ファ', 'ソ', 'ラ♭'],
+        midi: [68, 70, 72, 73, 75, 77, 79, 80],
+        alteredIndices: [0, 1, 3, 4, 7],
+        tip: '♭の順番「シ → ミ → ラ → レ」の4つにつきます（4番目のレ♭がスケールの4音目）。',
+        saxAltoKey: 'F Major（♭1つ：シ♭）',
+        circlePos: 8
+      },
+      {
+        id: 'Eb',
+        nameEn: 'Eb Major',
+        nameJa: 'E♭ メジャースケール（変ホ長調 / ミ♭から始まる）',
+        type: 'flat',
+        count: 3,
+        accidentalsJa: 'シ♭・ミ♭・ラ♭',
+        notesEn: ['Eb', 'F', 'G', 'Ab', 'Bb', 'C', 'D', 'Eb'],
+        notesJa: ['ミ♭', 'ファ', 'ソ', 'ラ♭', 'シ♭', 'ド', 'レ', 'ミ♭'],
+        midi: [63, 65, 67, 68, 70, 72, 74, 75],
+        alteredIndices: [0, 3, 4, 7],
+        tip: '吹奏楽やジャズで頻出のキー！♭の順番通り「シ → ミ → ラ」の3つにつきます。',
+        saxAltoKey: 'C Major（調号なし：ドレミファソラシド）',
+        circlePos: 9
+      },
+      {
+        id: 'Bb',
+        nameEn: 'Bb Major',
+        nameJa: 'B♭ メジャースケール（変ロ長調 / シ♭から始まる）',
+        type: 'flat',
+        count: 2,
+        accidentalsJa: 'シ♭・ミ♭',
+        notesEn: ['Bb', 'C', 'D', 'Eb', 'F', 'G', 'A', 'Bb'],
+        notesJa: ['シ♭', 'ド', 'レ', 'ミ♭', 'ファ', 'ソ', 'ラ', 'シ♭'],
+        midi: [70, 72, 74, 75, 77, 79, 81, 82],
+        alteredIndices: [0, 3, 7],
+        tip: '♭の順番「シ → ミ」の2つにつきます。管楽器のセッションでも非常に重要なキーです。',
+        saxAltoKey: 'G Major（♯1つ：ファ♯）',
+        circlePos: 10
+      },
+      {
+        id: 'F',
+        nameEn: 'F Major',
+        nameJa: 'F メジャースケール（ヘ長調 / ファから始まる）',
+        type: 'flat',
+        count: 1,
+        accidentalsJa: 'シ♭',
+        notesEn: ['F', 'G', 'A', 'Bb', 'C', 'D', 'E', 'F'],
+        notesJa: ['ファ', 'ソ', 'ラ', 'シ♭', 'ド', 'レ', 'ミ', 'ファ'],
+        midi: [65, 67, 69, 70, 72, 74, 76, 77],
+        alteredIndices: [3],
+        tip: 'Fから「全・全・半」を作ると、4番目の音が「シ」ではなく半音下の「シ♭」になるため♭1つのグループに入ります。',
+        saxAltoKey: 'D Major（♯2つ：ファ♯・ド♯）',
+        circlePos: 11
+      }
+    ];
+
+    const SHARP_ORDER = [
+      { ja: 'ファ', en: 'F#' },
+      { ja: 'ド', en: 'C#' },
+      { ja: 'ソ', en: 'G#' },
+      { ja: 'レ', en: 'D#' },
+      { ja: 'ラ', en: 'A#' },
+      { ja: 'ミ', en: 'E#' },
+      { ja: 'シ', en: 'B#' }
+    ];
+
+    const FLAT_ORDER = [
+      { ja: 'シ', en: 'Bb' },
+      { ja: 'ミ', en: 'Eb' },
+      { ja: 'ラ', en: 'Ab' },
+      { ja: 'レ', en: 'Db' },
+      { ja: 'ソ', en: 'Gb' },
+      { ja: 'ド', en: 'Cb' },
+      { ja: 'ファ', en: 'Fb' }
+    ];
+
+    // 五度圏の時計回り12方位配列
+    const CIRCLE_ORDER_IDS = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'Db', 'Ab', 'Eb', 'Bb', 'F'];
+
+    /**
+     * ============================================================================
+     * 2. アプリケーション状態管理
+     * ============================================================================
+     */
+    const state = {
+      currentScale: SCALES_DATA[3], // 初期出題はホワイトボードの例にもあった A Major
+      isAnswerVisible: false,
+      questionCount: 1,
+      filter: 'all', // 'all' | 'sharp' | 'flat'
+      labelMode: 'both', // 'both' (C/ド) | 'en' (C) | 'ja' (ド) | 'none'
+      saxMode: false,
+      isCircleOpen: false,
+      audioCtx: null,
+      isPlayingSequence: false
+    };
+
+    /**
+     * ============================================================================
+     * 3. Web Audio API（優しいエレクトリックピアノ風の音色生成）
+     * ============================================================================
+     */
+    function getAudioContext() {
+      if (!state.audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        state.audioCtx = new AudioContextClass();
+      }
+      if (state.audioCtx.state === 'suspended') {
+        state.audioCtx.resume();
+      }
+      return state.audioCtx;
+    }
+
+    function midiToFreq(midi) {
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    function playPianoTone(midi, duration = 0.75) {
+      try {
+        const ctx = getAudioContext();
+        const now = ctx.currentTime;
+        const freq = midiToFreq(midi);
+
+        // 基音（サイン波）＋倍音（三角波）で柔らかく温かみのある音に
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const gainNode = ctx.createGain();
+        const filterNode = ctx.createBiquadFilter();
+
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, now);
+
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(freq * 2, now);
+
+        const subGain = ctx.createGain();
+        subGain.gain.setValueAtTime(0.12, now);
+
+        filterNode.type = 'lowpass';
+        filterNode.frequency.setValueAtTime(1800, now);
+        filterNode.frequency.exponentialRampToValueAtTime(500, now + duration);
+
+        gainNode.gain.setValueAtTime(0.001, now);
+        gainNode.gain.linearRampToValueAtTime(0.28, now + 0.015);
+        gainNode.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+        osc1.connect(filterNode);
+        osc2.connect(subGain);
+        subGain.connect(filterNode);
+        filterNode.connect(gainNode);
+        gainNode.connect(ctx.destination);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + duration + 0.05);
+        osc2.stop(now + duration + 0.05);
+
+        // 鍵盤の視覚フィードバック
+        flashPianoKey(midi, Math.min(duration * 600, 320));
+      } catch (e) {
+        console.warn('Audio playback skipped:', e);
+      }
+    }
+
+    function flashPianoKey(midi, ms = 250) {
+      const keyEl = document.querySelector(`[data-midi="${midi}"]`);
+      if (!keyEl) return;
+      keyEl.classList.add('playing');
+      setTimeout(() => {
+        keyEl.classList.remove('playing');
+      }, ms);
+    }
+
+    async function playCurrentScaleSequence() {
+      if (state.isPlayingSequence) return;
+      state.isPlayingSequence = true;
+      const btn = document.getElementById('playScaleBtn');
+      btn.classList.add('opacity-70');
+
+      const notes = state.currentScale.midi;
+      // 上行（8音）→ 少し間を置いて下行（7音）
+      const sequence = [...notes, ...notes.slice(0, -1).reverse()];
+
+      for (let i = 0; i < sequence.length; i++) {
+        if (!state.isPlayingSequence) break;
+        const isLast = i === sequence.length - 1;
+        playPianoTone(sequence[i], isLast ? 0.9 : 0.42);
+        await new Promise((r) => setTimeout(r, isLast ? 500 : 280));
+      }
+
+      state.isPlayingSequence = false;
+      btn.classList.remove('opacity-70');
+    }
+
+    /**
+     * ============================================================================
+     * 4. 正確な2オクターブ・ピアノ鍵盤描画（C4=60 〜 B5=83）
+     *    白鍵14枚（C,D,E,F,G,A,B × 2）、黒鍵10本（2本組＋3本組 × 2）
+     *    E-F間、B-C間には絶対に黒鍵を描画しない厳密構造
+     * ============================================================================
+     */
+    function renderPianoKeyboard() {
+      const wrapper = document.getElementById('pianoWrapper');
+
+      // 1オクターブ内の白鍵定義（offsetはCからの半音数）
+      const whiteKeyDefs = [
+        { en: 'C', ja: 'ド', offset: 0 },
+        { en: 'D', ja: 'レ', offset: 2 },
+        { en: 'E', ja: 'ミ', offset: 4 },
+        { en: 'F', ja: 'ファ', offset: 5 },
+        { en: 'G', ja: 'ソ', offset: 7 },
+        { en: 'A', ja: 'ラ', offset: 9 },
+        { en: 'B', ja: 'シ', offset: 11 }
+      ];
+
+      // 1オクターブ内の黒鍵定義
+      // whiteIndexAfter: 左から何番目の白鍵と次の白鍵の間に位置するか（0=C-D間, 1=D-E間, 3=F-G間, 4=G-A間, 5=A-B間）
+      // ※ 2(E-F間) と 6(B-C間) は存在しないため黒鍵は絶対に配置されない
+      const blackKeyDefs = [
+        { label: 'C♯/D♭', offset: 1, whiteBoundaryIndex: 1 },
+        { label: 'D♯/E♭', offset: 3, whiteBoundaryIndex: 2 },
+        // whiteBoundaryIndex: 3 は E と F の境界 → 黒鍵なし！
+        { label: 'F♯/G♭', offset: 6, whiteBoundaryIndex: 4 },
+        { label: 'G♯/A♭', offset: 8, whiteBoundaryIndex: 5 },
+        { label: 'A♯/B♭', offset: 10, whiteBoundaryIndex: 6 }
+        // whiteBoundaryIndex: 7 は B と C の境界 → 黒鍵なし！
+      ];
+
+      // ハイライト用セット作成（答え表示時のみ有効）
+      const rootMidi = state.isAnswerVisible ? state.currentScale.midi[0] : null;
+      const scaleMidiSet = new Set(state.isAnswerVisible ? state.currentScale.midi : []);
+      const alteredMidiSet = new Set(
+        state.isAnswerVisible
+          ? state.currentScale.alteredIndices.map((idx) => state.currentScale.midi[idx])
+          : []
+      );
+
+      let html = `
+        <div class="relative w-full h-44 sm:h-52 rounded-xl border-2 border-slate-800 bg-slate-900 p-1 shadow-inner overflow-hidden">
+          <div class="relative w-full h-full flex">
+      `;
+
+      // 2オクターブ分（oct = 0: C4〜B4, oct = 1: C5〜B5）の白鍵14枚をflexで均等配置
+      for (let oct = 0; oct < 2; oct++) {
+        const baseMidi = 60 + oct * 12;
+        whiteKeyDefs.forEach((wk) => {
+          const midi = baseMidi + wk.offset;
+          const isRoot = midi === rootMidi;
+          const isAltered = alteredMidiSet.has(midi);
+          const isInScale = scaleMidiSet.has(midi);
+
+          let bgClass = 'bg-white hover:bg-slate-100 text-slate-700';
+          let badgeHtml = '';
+
+          if (isRoot) {
+            bgClass = 'bg-coral text-white ring-2 ring-inset ring-orange-200';
+            badgeHtml = `<span class="text-[9px] font-extrabold px-1 rounded bg-white/25 mb-0.5">主音</span>`;
+          } else if (isAltered) {
+            // E# や B# などの異名同音で白鍵が変化音になるケース
+            bgClass = 'bg-teal-mid text-white';
+            badgeHtml = `<span class="text-[9px] font-bold px-1 rounded bg-white/25 mb-0.5">変化</span>`;
+          } else if (isInScale) {
+            bgClass = 'bg-teal-light hover:bg-teal-200/80 text-navy';
+          }
+
+          let labelText = '';
+          if (state.labelMode === 'both') {
+            labelText = `<span class="font-extrabold text-xs sm:text-sm leading-none">${wk.en}</span><span class="text-[10px] opacity-80 mt-0.5">${wk.ja}</span>`;
+          } else if (state.labelMode === 'en') {
+            labelText = `<span class="font-extrabold text-xs sm:text-sm">${wk.en}</span>`;
+          } else if (state.labelMode === 'ja') {
+            labelText = `<span class="font-bold text-[11px] sm:text-xs">${wk.ja}</span>`;
+          }
+
+          html += `
+            <button type="button"
+              data-midi="${midi}"
+              onclick="playPianoTone(${midi})"
+              aria-label="${wk.en}${oct + 4}"
+              class="piano-key-white flex-1 h-full border-r border-slate-300 last:border-r-0 rounded-b-lg flex flex-col items-center justify-end pb-2.5 focus:outline-none cursor-pointer ${bgClass}">
+              ${badgeHtml}
+              ${labelText}
+            </button>
+          `;
+        });
+      }
+
+      // 黒鍵オーバーレイ層（白鍵14枚基準のパーセント座標で厳密配置）
+      // 1オクターブ＝50%、白鍵1枚＝100/14 %
+      const whiteKeyWidthPct = 100 / 14;
+      const blackKeyWidthPct = whiteKeyWidthPct * 0.62;
+
+      for (let oct = 0; oct < 2; oct++) {
+        const baseMidi = 60 + oct * 12;
+        blackKeyDefs.forEach((bk) => {
+          const midi = baseMidi + bk.offset;
+          const isRoot = midi === rootMidi;
+          const isAltered = alteredMidiSet.has(midi);
+          const isInScale = scaleMidiSet.has(midi);
+
+          // 左からの境界位置（白鍵インデックス基準）
+          const boundaryIndex = oct * 7 + bk.whiteBoundaryIndex;
+          const leftPct = boundaryIndex * whiteKeyWidthPct - blackKeyWidthPct / 2;
+
+          let blackBgClass = 'bg-slate-900 hover:bg-slate-800 border-slate-950 text-slate-300';
+          if (isRoot) {
+            blackBgClass = 'bg-coral border-orange-900 text-white ring-2 ring-orange-300';
+          } else if (isAltered || isInScale) {
+            blackBgClass = 'bg-teal-mid border-teal-900 text-white ring-2 ring-teal-200';
+          }
+
+          html += `
+            <button type="button"
+              data-midi="${midi}"
+              onclick="event.stopPropagation(); playPianoTone(${midi})"
+              style="left: ${leftPct.toFixed(4)}%; width: ${blackKeyWidthPct.toFixed(4)}%;"
+              aria-label="${bk.label}"
+              class="piano-key-black absolute top-0 h-[58%] z-10 rounded-b-md border-x border-b-2 shadow-md flex flex-col items-center justify-end pb-1.5 cursor-pointer focus:outline-none ${blackBgClass}">
+              ${(isRoot || isAltered) ? `<span class="w-1.5 h-1.5 rounded-full bg-white mb-0.5"></span>` : ''}
+            </button>
+          `;
+        });
+      }
+
+      html += `
+          </div>
+        </div>
+      `;
+      wrapper.innerHTML = html;
+    }
+
+    /**
+     * ============================================================================
+     * 5. 出題カード ＆ 答え・五線譜の描画
+     * ============================================================================
+     */
+    function renderQuestionCard() {
+      const s = state.currentScale;
+
+      document.getElementById('questionCounterBadge').textContent = `第 ${state.questionCount} 問`;
+      document.getElementById('scaleKeyEn').textContent = s.nameEn;
+      document.getElementById('scaleKeyJa').textContent = s.nameJa;
+
+      // サックス移調メモ
+      const saxBox = document.getElementById('saxMemoBox');
+      if (state.saxMode) {
+        saxBox.classList.remove('hidden');
+        document.getElementById('saxMemoContent').innerHTML = `
+          実音（コンサートピッチ）が <strong>${s.nameEn}</strong> のとき、アルトサックス（E♭管）の楽譜では完全6度上（または短3度下）の
+          <strong class="underline decoration-amber-500 decoration-2">${s.saxAltoKey}</strong> として読み替えて吹きます。
+        `;
+      } else {
+        saxBox.classList.add('hidden');
+      }
+
+      // ボタンテキスト切り替え
+      const toggleText = document.getElementById('toggleAnswerText');
+      const answerPanel = document.getElementById('answerPanel');
+
+      if (state.isAnswerVisible) {
+        toggleText.textContent = '答えを隠す';
+        answerPanel.classList.remove('hidden');
+        renderAnswerDetails();
+      } else {
+        toggleText.textContent = '答え・構成音を表示';
+        answerPanel.classList.add('hidden');
+      }
+    }
+
+    function renderAnswerDetails() {
+      const s = state.currentScale;
+
+      // 1. 調号バッジと内訳
+      const badgeEl = document.getElementById('answerSignatureBadge');
+      const listEl = document.getElementById('answerAccidentalsList');
+      const tipEl = document.getElementById('answerRuleTip');
+
+      if (s.type === 'none') {
+        badgeEl.textContent = '調号なし（0個）';
+        badgeEl.className = 'text-2xl sm:text-3xl font-black text-navy';
+        listEl.textContent = '（♯も♭もつきません）';
+      } else if (s.type === 'sharp') {
+        badgeEl.textContent = `♯ ${s.count}つ`;
+        badgeEl.className = 'text-2xl sm:text-3xl font-black text-teal';
+        listEl.textContent = `（${s.accidentalsJa}）`;
+      } else {
+        badgeEl.textContent = `♭ ${s.count}つ`;
+        badgeEl.className = 'text-2xl sm:text-3xl font-black text-coral';
+        listEl.textContent = `（${s.accidentalsJa}）`;
+      }
+      tipEl.textContent = s.tip;
+
+      // 2. 調号がつく順番のハイライト
+      const sharpCount = s.type === 'sharp' ? s.count : 0;
+      const flatCount = s.type === 'flat' ? s.count : 0;
+
+      document.getElementById('sharpOrderStatus').textContent = sharpCount > 0 ? `${sharpCount}番目まで該当` : '';
+      document.getElementById('flatOrderStatus').textContent = flatCount > 0 ? `${flatCount}番目まで該当` : '';
+
+      document.getElementById('sharpOrderRow').innerHTML = SHARP_ORDER.map((item, idx) => {
+        const active = idx < sharpCount;
+        return `
+          <div class="py-1.5 px-1 rounded-lg border text-xs font-bold transition ${
+            active
+              ? 'bg-teal text-white border-teal shadow-2xs scale-105'
+              : 'bg-slate-50 text-slate-400 border-slate-200'
+          }">
+            <div>${item.ja}${active ? '♯' : ''}</div>
+            <div class="text-[9px] font-normal opacity-80">${idx + 1}</div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('flatOrderRow').innerHTML = FLAT_ORDER.map((item, idx) => {
+        const active = idx < flatCount;
+        return `
+          <div class="py-1.5 px-1 rounded-lg border text-xs font-bold transition ${
+            active
+              ? 'bg-coral text-white border-coral shadow-2xs scale-105'
+              : 'bg-slate-50 text-slate-400 border-slate-200'
+          }">
+            <div>${item.ja}${active ? '♭' : ''}</div>
+            <div class="text-[9px] font-normal opacity-80">${idx + 1}</div>
+          </div>
+        `;
+      }).join('');
+
+      // 3. スケール8音カード
+      const scaleGrid = document.getElementById('scaleNotesGrid');
+      scaleGrid.innerHTML = s.notesEn.map((enNote, idx) => {
+        const isRoot = idx === 0 || idx === 7;
+        const isAltered = s.alteredIndices.includes(idx);
+        const midi = s.midi[idx];
+
+        let cardStyle = 'bg-slate-50 border-slate-200 text-navy hover:bg-teal-light/40';
+        let tag = `<span class="text-[10px] text-slate-400">${idx + 1}音目</span>`;
+
+        if (isRoot) {
+          cardStyle = 'bg-coral-light/60 border-coral text-navy hover:bg-coral-light';
+          tag = `<span class="text-[10px] font-bold text-coral">${idx === 0 ? '主音(1)' : '8度(1)'}</span>`;
+        } else if (isAltered) {
+          cardStyle = 'bg-teal-light/70 border-teal-mid text-navy hover:bg-teal-light';
+          tag = `<span class="text-[10px] font-bold text-teal">${idx + 1}音目(変化)</span>`;
+        }
+
+        return `
+          <button type="button" onclick="playPianoTone(${midi})"
+            class="p-2 rounded-xl border text-center transition active:scale-95 cursor-pointer ${cardStyle}">
+            ${tag}
+            <div class="text-base sm:text-lg font-black leading-tight mt-0.5">${enNote}</div>
+            <div class="text-[11px] font-medium text-slate-600">${s.notesJa[idx]}</div>
+          </button>
+        `;
+      }).join('');
+
+      // 4. SVG五線譜描画
+      renderStaffSvg(s);
+    }
+
+    /**
+     * ============================================================================
+     * 6. SVG五線譜描画（ト音記号＋調号＋スケール8音）
+     * ============================================================================
+     */
+    function renderStaffSvg(scale) {
+      const container = document.getElementById('staffSvgContainer');
+
+      // 音名ベース（C,D,E,F,G,A,B）から五線譜上のY座標（ステップ値：C4=0, D4=1, E4=2(第1線)...）を算出
+      const letterOrder = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+      const rootLetter = scale.notesEn[0][0];
+      const rootBaseStep = letterOrder.indexOf(rootLetter); // C4=0 〜 B4=6
+
+      // 五線の基準Y座標（第1線 E4 = y:100, 第5線 F5 = y:52, 1ステップ=6px）
+      const stepToY = (stepFromC4) => 112 - stepFromC4 * 6;
+
+      // 五線（5本の横線）
+      let staffLines = '';
+      for (let line = 0; line < 5; line++) {
+        const y = 52 + line * 12;
+        staffLines += `<line x1="20" y1="${y}" x2="540" y2="${y}" stroke="#64748B" stroke-width="1.2" />`;
+      }
+
+      // 調号の描画位置（ト音記号の右隣）
+      // ♯の位置（F5, C5, G5, D5, A4, E5, B4 のステップ値）
+      const sharpSteps = [10, 7, 11, 8, 5, 9, 6];
+      // ♭の位置（B4, E5, A4, D5, G4, C5, F4 のステップ値）
+      const flatSteps = [6, 9, 5, 8, 4, 7, 3];
+
+      let keySigSvg = '';
+      let sigEndX = 72;
+
+      if (scale.type === 'sharp') {
+        for (let i = 0; i < scale.count; i++) {
+          const x = 68 + i * 12;
+          const y = stepToY(sharpSteps[i]);
+          keySigSvg += `<text x="${x}" y="${y + 5}" font-size="18" font-weight="bold" fill="#0F766E" text-anchor="middle">♯</text>`;
+          sigEndX = x + 16;
+        }
+      } else if (scale.type === 'flat') {
+        for (let i = 0; i < scale.count; i++) {
+          const x = 68 + i * 12;
+          const y = stepToY(flatSteps[i]);
+          keySigSvg += `<text x="${x}" y="${y + 4}" font-size="18" font-weight="bold" fill="#EA580C" text-anchor="middle">♭</text>`;
+          sigEndX = x + 16;
+        }
+      }
+
+      // 8音の音符描画
+      const startX = Math.max(sigEndX + 18, 96);
+      const spacingX = (510 - startX) / 7;
+      let notesSvg = '';
+
+      for (let i = 0; i < 8; i++) {
+        const step = rootBaseStep + i;
+        const cx = startX + i * spacingX;
+        const cy = stepToY(step);
+        const noteLabel = scale.notesEn[i];
+        const isRoot = i === 0 || i === 7;
+        const isAltered = scale.alteredIndices.includes(i);
+
+        // 加線（C4=step 0 や A5=step 12, B5=step 13 の場合）
+        if (step <= 0) {
+          notesSvg += `<line x1="${cx - 12}" y1="${stepToY(0)}" x2="${cx + 12}" y2="${stepToY(0)}" stroke="#334155" stroke-width="1.4" />`;
+        }
+        if (step >= 12) {
+          notesSvg += `<line x1="${cx - 12}" y1="${stepToY(12)}" x2="${cx + 12}" y2="${stepToY(12)}" stroke="#334155" stroke-width="1.4" />`;
+        }
+
+        // 変化音には視認性のため臨時記号も小さく添える
+        if (noteLabel.includes('#')) {
+          notesSvg += `<text x="${cx - 13}" y="${cy + 5}" font-size="15" font-weight="bold" fill="#0F766E" text-anchor="middle">♯</text>`;
+        } else if (noteLabel.includes('b')) {
+          notesSvg += `<text x="${cx - 13}" y="${cy + 4}" font-size="15" font-weight="bold" fill="#EA580C" text-anchor="middle">♭</text>`;
+        }
+
+        const fillColor = isRoot ? '#EA580C' : (isAltered ? '#0F766E' : '#1E293B');
+
+        // 符頭（楕円）
+        notesSvg += `
+          <ellipse cx="${cx}" cy="${cy}" rx="6.5" ry="4.8" transform="rotate(-18 ${cx} ${cy})" fill="${fillColor}" />
+        `;
+
+        // 符幹（B4=step 6 未満は上向き、以上は下向き）
+        if (step < 6) {
+          notesSvg += `<line x1="${cx + 5.8}" y1="${cy}" x2="${cx + 5.8}" y2="${cy - 30}" stroke="${fillColor}" stroke-width="1.6" />`;
+        } else {
+          notesSvg += `<line x1="${cx - 5.8}" y1="${cy}" x2="${cx - 5.8}" y2="${cy + 30}" stroke="${fillColor}" stroke-width="1.6" />`;
+        }
+
+        // 音名ラベル（五線の下）
+        notesSvg += `
+          <text x="${cx}" y="136" font-size="11" font-weight="bold" fill="${fillColor}" text-anchor="middle">${noteLabel}</text>
+        `;
+      }
+
+      container.innerHTML = `
+        <svg viewBox="0 0 560 148" class="w-full max-w-[640px] h-auto">
+          ${staffLines}
+          <!-- ト音記号 -->
+          <text x="38" y="96" font-size="56" fill="#1E293B" text-anchor="middle" font-family="serif">𝄞</text>
+          ${keySigSvg}
+          ${notesSvg}
+          <!-- 終止線 -->
+          <line x1="534" y1="52" x2="534" y2="100" stroke="#1E293B" stroke-width="1.2" />
+          <line x1="539" y1="52" x2="539" y2="100" stroke="#1E293B" stroke-width="3" />
+        </svg>
+      `;
+    }
+
+    /**
+     * ============================================================================
+     * 7. インタラクティブ五度圏（Circle of Fifths）SVG描画
+     * ============================================================================
+     */
+    function renderCircleOfFifthsSvg() {
+      const wrapper = document.getElementById('circleOfFifthsSvgWrapper');
+      const cx = 200;
+      const cy = 200;
+      const outerR = 168;
+      const innerR = 104;
+      const labelR = 136;
+
+      let slicesSvg = '';
+
+      CIRCLE_ORDER_IDS.forEach((keyId, index) => {
+        const scaleObj = SCALES_DATA.find((s) => s.id === keyId);
+        const isSelected = scaleObj.id === state.currentScale.id;
+
+        // 12時（-90度）を0番目として30度ずつ時計回り
+        const startAngleDeg = -90 - 15 + index * 30;
+        const endAngleDeg = startAngleDeg + 30;
+        const midAngleDeg = -90 + index * 30;
+
+        const startRad = (startAngleDeg * Math.PI) / 180;
+        const endRad = (endAngleDeg * Math.PI) / 180;
+        const midRad = (midAngleDeg * Math.PI) / 180;
+
+        const x1Outer = cx + outerR * Math.cos(startRad);
+        const y1Outer = cy + outerR * Math.sin(startRad);
+        const x2Outer = cx + outerR * Math.cos(endRad);
+        const y2Outer = cy + outerR * Math.sin(endRad);
+
+        const x1Inner = cx + innerR * Math.cos(endRad);
+        const y1Inner = cy + innerR * Math.sin(endRad);
+        const x2Inner = cx + innerR * Math.cos(startRad);
+        const y2Inner = cy + innerR * Math.sin(startRad);
+
+        const pathD = [
+          `M ${x1Outer.toFixed(2)} ${y1Outer.toFixed(2)}`,
+          `A ${outerR} ${outerR} 0 0 1 ${x2Outer.toFixed(2)} ${y2Outer.toFixed(2)}`,
+          `L ${x1Inner.toFixed(2)} ${y1Inner.toFixed(2)}`,
+          `A ${innerR} ${innerR} 0 0 0 ${x2Inner.toFixed(2)} ${y2Inner.toFixed(2)}`,
+          'Z'
+        ].join(' ');
+
+        let fillColor = '#FFFFFF';
+        let textColor = '#1E293B';
+        if (isSelected) {
+          fillColor = '#EA580C';
+          textColor = '#FFFFFF';
+        } else if (scaleObj.type === 'sharp') {
+          fillColor = '#F0FDFA';
+        } else if (scaleObj.type === 'flat') {
+          fillColor = '#FFF7ED';
+        }
+
+        const lx = cx + labelR * Math.cos(midRad);
+        const ly = cy + labelR * Math.sin(midRad);
+
+        const sigText =
+          scaleObj.type === 'none'
+            ? '0'
+            : scaleObj.type === 'sharp'
+            ? `♯${scaleObj.count}`
+            : `♭${scaleObj.count}`;
+
+        slicesSvg += `
+          <g class="cursor-pointer transition-opacity hover:opacity-90" onclick="selectSpecificScale('${keyId}')">
+            <path d="${pathD}" fill="${fillColor}" stroke="#CBD5E1" stroke-width="1.5" />
+            <text x="${lx.toFixed(1)}" y="${(ly - 3).toFixed(1)}" font-size="16" font-weight="800" fill="${textColor}" text-anchor="middle" dominant-baseline="middle">
+              ${keyId}
+            </text>
+            <text x="${lx.toFixed(1)}" y="${(ly + 14).toFixed(1)}" font-size="10" font-weight="700" fill="${isSelected ? '#FFEDD5' : '#64748B'}" text-anchor="middle" dominant-baseline="middle">
+              ${sigText}
+            </text>
+          </g>
+        `;
+      });
+
+      wrapper.innerHTML = `
+        <svg viewBox="0 0 400 400" class="w-full h-full drop-shadow-xs select-none">
+          <!-- 外周の案内ラベル -->
+          <text x="295" y="24" font-size="11" font-weight="bold" fill="#0F766E" text-anchor="middle">♯が増える（右回り）→</text>
+          <text x="105" y="24" font-size="11" font-weight="bold" fill="#EA580C" text-anchor="middle">← ♭が増える（左回り）</text>
+
+          ${slicesSvg}
+
+          <!-- 中央の円と現在キー表示 -->
+          <circle cx="${cx}" cy="${cy}" r="${innerR - 4}" fill="#FAF8F5" stroke="#E2E8F0" stroke-width="1.5" />
+          <text x="${cx}" y="${cy - 18}" font-size="11" font-weight="700" fill="#64748B" text-anchor="middle">CIRCLE OF FIFTHS</text>
+          <text x="${cx}" y="${cy + 4}" font-size="22" font-weight="900" fill="#1E293B" text-anchor="middle">${state.currentScale.nameEn}</text>
+          <text x="${cx}" y="${cy + 24}" font-size="12" font-weight="700" fill="#0F766E" text-anchor="middle">
+            ${state.currentScale.type === 'none' ? '調号なし' : (state.currentScale.type === 'sharp' ? `♯ ${state.currentScale.count}つ` : `♭ ${state.currentScale.count}つ`)}
+          </text>
+        </svg>
+      `;
+    }
+
+    /**
+     * ============================================================================
+     * 8. インタラクション制御（出題切り替え・トグル・フィルター）
+     * ============================================================================
+     */
+    function pickNextRandomScale() {
+      state.isPlayingSequence = false;
+
+      let candidates = SCALES_DATA;
+      if (state.filter === 'sharp') {
+        candidates = SCALES_DATA.filter((s) => s.type === 'sharp' || s.type === 'none');
+      } else if (state.filter === 'flat') {
+        candidates = SCALES_DATA.filter((s) => s.type === 'flat' || s.type === 'none');
+      }
+
+      // 同じスケールが連続しないように除外
+      const filtered = candidates.filter((s) => s.id !== state.currentScale.id);
+      const pool = filtered.length > 0 ? filtered : candidates;
+      const next = pool[Math.floor(Math.random() * pool.length)];
+
+      state.currentScale = next;
+      state.isAnswerVisible = false;
+      state.questionCount += 1;
+
+      updateAllViews();
+    }
+
+    function selectSpecificScale(keyId) {
+      const found = SCALES_DATA.find((s) => s.id === keyId);
+      if (!found) return;
+      state.isPlayingSequence = false;
+      state.currentScale = found;
+      state.isAnswerVisible = true;
+      updateAllViews();
+    }
+
+    function updateAllViews() {
+      renderPianoKeyboard();
+      renderQuestionCard();
+      renderCircleOfFifthsSvg();
+    }
+
+    // イベントリスナー登録
+    document.addEventListener('DOMContentLoaded', () => {
+      // 初期描画
+      updateAllViews();
+
+      // 答えの表示/非表示トグル
+      document.getElementById('toggleAnswerBtn').addEventListener('click', () => {
+        state.isAnswerVisible = !state.isAnswerVisible;
+        updateAllViews();
+        if (state.isAnswerVisible) {
+          // 答えを開いたときに主音を軽く鳴らして耳でも確認できるようにする
+          playPianoTone(state.currentScale.midi[0], 0.65);
+        }
+      });
+
+      // 次のスケール（ランダム出題）
+      document.getElementById('nextQuestionBtn').addEventListener('click', pickNextRandomScale);
+
+      // スケール試聴ボタン
+      document.getElementById('playScaleBtn').addEventListener('click', playCurrentScaleSequence);
+
+      // 音名ラベル表示モード切り替え
+      const labelModes = [
+        { id: 'both', text: '音名: C D E / ドレミ' },
+        { id: 'en', text: '音名: C D E のみ' },
+        { id: 'ja', text: '音名: ドレミ のみ' },
+        { id: 'none', text: '音名: 非表示' }
+      ];
+      let labelModeIdx = 0;
+      document.getElementById('toggleNoteLabelBtn').addEventListener('click', () => {
+        labelModeIdx = (labelModeIdx + 1) % labelModes.length;
+        state.labelMode = labelModes[labelModeIdx].id;
+        document.getElementById('noteLabelModeText').textContent = labelModes[labelModeIdx].text;
+        renderPianoKeyboard();
+      });
+
+      // サックス（E♭管）メモ切り替え
+      document.getElementById('toggleSaxModeBtn').addEventListener('click', () => {
+        state.saxMode = !state.saxMode;
+        document.getElementById('saxModeStatus').textContent = state.saxMode ? 'ON' : 'OFF';
+        renderQuestionCard();
+      });
+
+      // フィルターボタン（全12キー / ♯系 / ♭系）
+      document.querySelectorAll('.filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.filter = btn.dataset.filter;
+          document.querySelectorAll('.filter-btn').forEach((b) => {
+            b.className = 'filter-btn px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-navy transition';
+          });
+          btn.className = 'filter-btn px-2.5 py-1 rounded-md font-bold bg-white text-navy shadow-xs transition';
+          pickNextRandomScale();
+        });
+      });
+
+      // 五度圏リファレンス開閉
+      document.getElementById('toggleCircleBtn').addEventListener('click', () => {
+        state.isCircleOpen = !state.isCircleOpen;
+        const body = document.getElementById('circleReferenceBody');
+        const label = document.getElementById('circleToggleLabel');
+        const chevron = document.getElementById('circleChevron');
+        const btn = document.getElementById('toggleCircleBtn');
+
+        btn.setAttribute('aria-expanded', String(state.isCircleOpen));
+        if (state.isCircleOpen) {
+          body.classList.remove('hidden');
+          label.textContent = '閉じる';
+          chevron.classList.add('rotate-180');
+        } else {
+          body.classList.add('hidden');
+          label.textContent = '開く';
+          chevron.classList.remove('rotate-180');
+        }
+      });
+    });
+  </script>
+</body>
+</html>
