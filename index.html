@@ -82,16 +82,16 @@
         </div>
       </div>
 
-      <!-- 表示オプション切り替え -->
+      <!-- 表示・サックスモード切り替え -->
       <div class="flex items-center gap-2 text-xs">
         <button id="toggleNoteLabelBtn" type="button"
           class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 font-medium transition flex items-center gap-1.5 border border-slate-600">
           <span class="w-2 h-2 rounded-full bg-teal-mid"></span>
           <span id="noteLabelModeText">音名: C D E / ドレミ</span>
         </button>
-        <button id="toggleSaxModeBtn" type="button"
-          class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 font-medium transition flex items-center gap-1.5 border border-slate-600">
-          <span>🎷 E♭管メモ: <strong id="saxModeStatus" class="text-coral-mid">OFF</strong></span>
+        <button id="toggleSaxModeBtn" type="button" aria-pressed="false"
+          class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold transition flex items-center gap-1.5 border border-slate-600">
+          <span>🎷 サックスモード (in E♭): <strong id="saxModeStatus" class="text-amber-300">OFF</strong></span>
         </button>
       </div>
     </div>
@@ -102,9 +102,13 @@
     <!-- 1. 一番上：正確なピアノ鍵盤エリア（2オクターブ C4〜B5） -->
     <section aria-label="ピアノ鍵盤エリア" class="bg-paper rounded-2xl shadow-sm border border-slate-200/80 p-3 sm:p-5">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-navy text-white text-xs font-bold">1</span>
           <h2 class="text-sm sm:text-base font-bold text-navy">ピアノ鍵盤（2オクターブ：C4〜B5）</h2>
+          <!-- サックスモードON時の発音状態バッジ -->
+          <span id="pianoSaxBadge" class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold">
+            🎷 サックスモード中：鍵盤の音名（記譜音）に対して実音（+3半音 / in E♭）で発音中
+          </span>
         </div>
 
         <!-- 凡例と試聴ボタン -->
@@ -129,7 +133,7 @@
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
               <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
             </svg>
-            <span>スケールを試聴</span>
+            <span id="playScaleBtnLabel">スケールを試聴</span>
           </button>
         </div>
       </div>
@@ -141,7 +145,7 @@
         </div>
       </div>
       <p class="text-[11px] text-slate-500 mt-2 flex flex-wrap justify-between gap-1">
-        <span>※ 鍵盤をタップ・クリックすると音が鳴ります（E-F間・B-C間は黒鍵なしの半音）。</span>
+        <span id="pianoHintText">※ 鍵盤をタップ・クリックすると音が鳴ります（E-F間・B-C間は黒鍵なしの半音）。</span>
         <span>公式：<strong>全・全・半・全・全・全・半</strong></span>
       </p>
     </section>
@@ -184,10 +188,10 @@
           </div>
         </div>
 
-        <!-- サックス（E♭管）向け移調メモ（ON時のみ表示） -->
-        <div id="saxMemoBox" class="hidden max-w-xl mx-auto mb-5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-left text-xs sm:text-sm text-amber-950">
-          <div class="font-bold flex items-center gap-1.5 text-amber-800 mb-1">
-            <span>🎷 アルトサックス（in E♭）での読み替えメモ</span>
+        <!-- サックス（E♭管）モード案内ボックス（ON時のみ表示） -->
+        <div id="saxMemoBox" class="hidden max-w-2xl mx-auto mb-5 p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-left text-xs sm:text-sm text-amber-950 shadow-2xs">
+          <div class="font-bold flex items-center gap-1.5 text-amber-900 mb-1">
+            <span>🎷 サックスモード ON（in E♭）：記譜音で見て・実音で聴くモード</span>
           </div>
           <p id="saxMemoContent" class="leading-relaxed"></p>
         </div>
@@ -267,7 +271,7 @@
         <!-- 中段：スケールの8音リスト -->
         <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-2xs">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <span class="text-xs font-bold text-navy">スケールの構成音（8音・クリックで単音試聴）</span>
+            <span id="scaleNotesHeaderLabel" class="text-xs font-bold text-navy">スケールの構成音（8音・クリックで単音試聴）</span>
             <span class="text-[11px] text-slate-500">1(主音) - 2 - 3 - [半音] - 4 - 5 - 6 - 7 - [半音] - 8(オクターブ)</span>
           </div>
           <div id="scaleNotesGrid" class="grid grid-cols-4 sm:grid-cols-8 gap-2">
@@ -385,6 +389,7 @@
      * midi: C4 = 60 を基準とした各構成音のMIDIノート番号（8音分）
      * type: 'none' | 'sharp' | 'flat'
      * count: 調号の数
+     * concertKeyName: サックスモード（in E♭）で記譜されたこのスケールを吹いたときの実音（コンサートピッチ）キー名
      */
     const SCALES_DATA = [
       {
@@ -399,7 +404,7 @@
         midi: [60, 62, 64, 65, 67, 69, 71, 72],
         alteredIndices: [], // 変化する音のインデックス（0〜7）
         tip: 'ピアノの白鍵だけで「全・全・半・全・全・全・半」が成立する基準のスケールです。',
-        saxAltoKey: 'A Major（♯3つ：ファ♯・ド♯・ソ♯）',
+        concertKeyName: 'E♭ Major（実音：ミ♭・ファ・ソ・ラ♭・シ♭・ド・レ・ミ♭）',
         circlePos: 0 // 12時の位置 (0〜11)
       },
       {
@@ -414,7 +419,7 @@
         midi: [67, 69, 71, 72, 74, 76, 78, 79],
         alteredIndices: [6],
         tip: '主音「ソ（G）」の半音下である「ファ♯（F♯）」1つだけに♯がつきます。',
-        saxAltoKey: 'E Major（♯4つ：ファ♯・ド♯・ソ♯・レ♯）',
+        concertKeyName: 'B♭ Major（実音：シ♭・ド・レ・ミ♭・ファ・ソ・ラ・シ♭）',
         circlePos: 1
       },
       {
@@ -429,7 +434,7 @@
         midi: [62, 64, 66, 67, 69, 71, 73, 74],
         alteredIndices: [2, 6],
         tip: '主音「レ（D）」の半音下は「ド♯」。♯の順番通り「ファ → ド」の2つにつきます。',
-        saxAltoKey: 'B Major（♯5つ：ファ♯・ド♯・ソ♯・レ♯・ラ♯）',
+        concertKeyName: 'F Major（実音：ファ・ソ・ラ・シ♭・ド・レ・ミ・ファ）',
         circlePos: 2
       },
       {
@@ -444,7 +449,7 @@
         midi: [69, 71, 73, 74, 76, 78, 80, 81],
         alteredIndices: [2, 5, 6],
         tip: '主音「ラ（A）」の半音下は「ソ♯」。順番通り「ファ → ド → ソ」の3つにつきます。',
-        saxAltoKey: 'F♯ Major（♯6つ：ファ♯・ド♯・ソ♯・レ♯・ラ♯・ミ♯）',
+        concertKeyName: 'C Major（実音：ド・レ・ミ・ファ・ソ・ラ・シ・ド）',
         circlePos: 3
       },
       {
@@ -459,7 +464,7 @@
         midi: [64, 66, 68, 69, 71, 73, 75, 76],
         alteredIndices: [1, 2, 5, 6],
         tip: '主音「ミ（E）」の半音下は「レ♯」。「ファ → ド → ソ → レ」の4つに♯がつきます。',
-        saxAltoKey: 'C♯ Major（♯7つ）または D♭ Major（♭5つ）',
+        concertKeyName: 'G Major（実音：ソ・ラ・シ・ド・レ・ミ・ファ♯・ソ）',
         circlePos: 4
       },
       {
@@ -474,7 +479,7 @@
         midi: [71, 73, 75, 76, 78, 80, 82, 83],
         alteredIndices: [1, 2, 4, 5, 6],
         tip: '黒鍵5本をすべて使うスケール！主音「シ（B）」の半音下「ラ♯」まで5つにつきます。',
-        saxAltoKey: 'A♭ Major（♭4つ：シ♭・ミ♭・ラ♭・レ♭）',
+        concertKeyName: 'D Major（実音：レ・ミ・ファ♯・ソ・ラ・シ・ド♯・レ）',
         circlePos: 5
       },
       {
@@ -489,7 +494,7 @@
         midi: [66, 68, 70, 71, 73, 75, 77, 78],
         alteredIndices: [0, 1, 2, 4, 5, 6, 7],
         tip: '6番目の「ミ♯（E♯）」は鍵盤上では白鍵の「ファ（F）」と同じ音になります（異名同音：G♭ Majorと同じ響き）。',
-        saxAltoKey: 'E♭ Major（♭3つ：シ♭・ミ♭・ラ♭）',
+        concertKeyName: 'A Major（実音：ラ・シ・ド♯・レ・ミ・ファ♯・ソ♯・ラ）',
         circlePos: 6
       },
       {
@@ -504,7 +509,7 @@
         midi: [61, 63, 65, 66, 68, 70, 72, 73],
         alteredIndices: [0, 1, 3, 4, 5, 7],
         tip: '♭系のコツ：最後につく♭の1つ前の♭がその調の主音になります（ソ♭の1つ前＝レ♭）。',
-        saxAltoKey: 'B♭ Major（♭2つ：シ♭・ミ♭）',
+        concertKeyName: 'E Major（実音：ミ・ファ♯・ソ♯・ラ・シ・ド♯・レ♯・ミ）',
         circlePos: 7
       },
       {
@@ -519,7 +524,7 @@
         midi: [68, 70, 72, 73, 75, 77, 79, 80],
         alteredIndices: [0, 1, 3, 4, 7],
         tip: '♭の順番「シ → ミ → ラ → レ」の4つにつきます（4番目のレ♭がスケールの4音目）。',
-        saxAltoKey: 'F Major（♭1つ：シ♭）',
+        concertKeyName: 'B Major（実音：シ・ド♯・レ♯・ミ・ファ♯・ソ♯・ラ♯・シ）',
         circlePos: 8
       },
       {
@@ -534,7 +539,7 @@
         midi: [63, 65, 67, 68, 70, 72, 74, 75],
         alteredIndices: [0, 3, 4, 7],
         tip: '吹奏楽やジャズで頻出のキー！♭の順番通り「シ → ミ → ラ」の3つにつきます。',
-        saxAltoKey: 'C Major（調号なし：ドレミファソラシド）',
+        concertKeyName: 'G♭ / F♯ Major（実音：ソ♭・ラ♭・シ♭・ド♭・レ♭・ミ♭・ファ・ソ♭）',
         circlePos: 9
       },
       {
@@ -549,7 +554,7 @@
         midi: [70, 72, 74, 75, 77, 79, 81, 82],
         alteredIndices: [0, 3, 7],
         tip: '♭の順番「シ → ミ」の2つにつきます。管楽器のセッションでも非常に重要なキーです。',
-        saxAltoKey: 'G Major（♯1つ：ファ♯）',
+        concertKeyName: 'D♭ Major（実音：レ♭・ミ♭・ファ・ソ♭・ラ♭・シ♭・ド・レ♭）',
         circlePos: 10
       },
       {
@@ -564,7 +569,7 @@
         midi: [65, 67, 69, 70, 72, 74, 76, 77],
         alteredIndices: [3],
         tip: 'Fから「全・全・半」を作ると、4番目の音が「シ」ではなく半音下の「シ♭」になるため♭1つのグループに入ります。',
-        saxAltoKey: 'D Major（♯2つ：ファ♯・ド♯）',
+        concertKeyName: 'A♭ Major（実音：ラ♭・シ♭・ド・レ♭・ミ♭・ファ・ソ・ラ♭）',
         circlePos: 11
       }
     ];
@@ -592,13 +597,16 @@
     // 五度圏の時計回り12方位配列
     const CIRCLE_ORDER_IDS = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'Db', 'Ab', 'Eb', 'Bb', 'F'];
 
+    // アルトサックス（in E♭）移調シフト量：記譜 C4(60) → 実音 E♭4(63) (+3半音)
+    const SAX_EB_SEMITONE_SHIFT = 3;
+
     /**
      * ============================================================================
      * 2. アプリケーション状態管理
      * ============================================================================
      */
     const state = {
-      currentScale: SCALES_DATA[3], // 初期出題はホワイトボードの例にもあった A Major
+      currentScale: SCALES_DATA[3], // 初期出題は A Major
       isAnswerVisible: false,
       questionCount: 1,
       filter: 'all', // 'all' | 'sharp' | 'flat'
@@ -611,7 +619,7 @@
 
     /**
      * ============================================================================
-     * 3. Web Audio API（優しいエレクトリックピアノ風の音色生成）
+     * 3. Web Audio API（優しいエレクトリックピアノ／管楽器風の温かみある音色生成）
      * ============================================================================
      */
     function getAudioContext() {
@@ -629,11 +637,19 @@
       return 440 * Math.pow(2, (midi - 69) / 12);
     }
 
-    function playPianoTone(midi, duration = 0.75) {
+    /**
+     * 音を鳴らす関数
+     * @param {number} writtenMidi - 画面・鍵盤上の記譜MIDIノート番号（例: C4 = 60）
+     * @param {number} duration - 音の長さ（秒）
+     */
+    function playPianoTone(writtenMidi, duration = 0.75) {
       try {
         const ctx = getAudioContext();
         const now = ctx.currentTime;
-        const freq = midiToFreq(midi);
+
+        // サックスモードON時は +3半音（C4=60 → Eb4=63）に移調した実音周波数で発音
+        const soundingMidi = state.saxMode ? writtenMidi + SAX_EB_SEMITONE_SHIFT : writtenMidi;
+        const freq = midiToFreq(soundingMidi);
 
         // 基音（サイン波）＋倍音（三角波）で柔らかく温かみのある音に
         const osc1 = ctx.createOscillator();
@@ -648,11 +664,11 @@
         osc2.frequency.setValueAtTime(freq * 2, now);
 
         const subGain = ctx.createGain();
-        subGain.gain.setValueAtTime(0.12, now);
+        subGain.gain.setValueAtTime(state.saxMode ? 0.18 : 0.12, now);
 
         filterNode.type = 'lowpass';
-        filterNode.frequency.setValueAtTime(1800, now);
-        filterNode.frequency.exponentialRampToValueAtTime(500, now + duration);
+        filterNode.frequency.setValueAtTime(state.saxMode ? 2100 : 1800, now);
+        filterNode.frequency.exponentialRampToValueAtTime(520, now + duration);
 
         gainNode.gain.setValueAtTime(0.001, now);
         gainNode.gain.linearRampToValueAtTime(0.28, now + 0.015);
@@ -669,8 +685,8 @@
         osc1.stop(now + duration + 0.05);
         osc2.stop(now + duration + 0.05);
 
-        // 鍵盤の視覚フィードバック
-        flashPianoKey(midi, Math.min(duration * 600, 320));
+        // 鍵盤の視覚フィードバックは実際に指で押した・楽譜上の記譜鍵盤（writtenMidi）を光らせる
+        flashPianoKey(writtenMidi, Math.min(duration * 600, 320));
       } catch (e) {
         console.warn('Audio playback skipped:', e);
       }
@@ -728,8 +744,6 @@
       ];
 
       // 1オクターブ内の黒鍵定義
-      // whiteIndexAfter: 左から何番目の白鍵と次の白鍵の間に位置するか（0=C-D間, 1=D-E間, 3=F-G間, 4=G-A間, 5=A-B間）
-      // ※ 2(E-F間) と 6(B-C間) は存在しないため黒鍵は絶対に配置されない
       const blackKeyDefs = [
         { label: 'C♯/D♭', offset: 1, whiteBoundaryIndex: 1 },
         { label: 'D♯/E♭', offset: 3, whiteBoundaryIndex: 2 },
@@ -740,7 +754,7 @@
         // whiteBoundaryIndex: 7 は B と C の境界 → 黒鍵なし！
       ];
 
-      // ハイライト用セット作成（答え表示時のみ有効）
+      // ハイライト用セット作成（答え表示時のみ有効・記譜音ベース）
       const rootMidi = state.isAnswerVisible ? state.currentScale.midi[0] : null;
       const scaleMidiSet = new Set(state.isAnswerVisible ? state.currentScale.midi : []);
       const alteredMidiSet = new Set(
@@ -770,7 +784,6 @@
             bgClass = 'bg-coral text-white ring-2 ring-inset ring-orange-200';
             badgeHtml = `<span class="text-[9px] font-extrabold px-1 rounded bg-white/25 mb-0.5">主音</span>`;
           } else if (isAltered) {
-            // E# や B# などの異名同音で白鍵が変化音になるケース
             bgClass = 'bg-teal-mid text-white';
             badgeHtml = `<span class="text-[9px] font-bold px-1 rounded bg-white/25 mb-0.5">変化</span>`;
           } else if (isInScale) {
@@ -800,7 +813,6 @@
       }
 
       // 黒鍵オーバーレイ層（白鍵14枚基準のパーセント座標で厳密配置）
-      // 1オクターブ＝50%、白鍵1枚＝100/14 %
       const whiteKeyWidthPct = 100 / 14;
       const blackKeyWidthPct = whiteKeyWidthPct * 0.62;
 
@@ -812,7 +824,6 @@
           const isAltered = alteredMidiSet.has(midi);
           const isInScale = scaleMidiSet.has(midi);
 
-          // 左からの境界位置（白鍵インデックス基準）
           const boundaryIndex = oct * 7 + bk.whiteBoundaryIndex;
           const leftPct = boundaryIndex * whiteKeyWidthPct - blackKeyWidthPct / 2;
 
@@ -845,9 +856,42 @@
 
     /**
      * ============================================================================
-     * 5. 出題カード ＆ 答え・五線譜の描画
+     * 5. サックスモードUI状態と出題カード ＆ 答え・五線譜の描画
      * ============================================================================
      */
+    function updateSaxModeUI() {
+      const btn = document.getElementById('toggleSaxModeBtn');
+      const statusEl = document.getElementById('saxModeStatus');
+      const pianoBadge = document.getElementById('pianoSaxBadge');
+      const playBtnLabel = document.getElementById('playScaleBtnLabel');
+      const pianoHint = document.getElementById('pianoHintText');
+      const notesHeader = document.getElementById('scaleNotesHeaderLabel');
+
+      btn.setAttribute('aria-pressed', String(state.saxMode));
+
+      if (state.saxMode) {
+        btn.className = 'px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold transition flex items-center gap-1.5 border border-amber-300 shadow-sm';
+        statusEl.textContent = 'ON';
+        statusEl.className = 'text-slate-950 underline decoration-2';
+        pianoBadge.classList.remove('hidden');
+        playBtnLabel.textContent = '実音でスケール試聴 (in E♭)';
+        pianoHint.innerHTML = '※ <strong>サックスモードON中</strong>：鍵盤の「C（ド）」を押すと、アルトサックスの実音「E♭（ミ♭）」が鳴ります。';
+        if (notesHeader) {
+          notesHeader.textContent = 'スケールの構成音（記譜音・クリックでサックス実音を試聴）';
+        }
+      } else {
+        btn.className = 'px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold transition flex items-center gap-1.5 border border-slate-600';
+        statusEl.textContent = 'OFF';
+        statusEl.className = 'text-amber-300';
+        pianoBadge.classList.add('hidden');
+        playBtnLabel.textContent = 'スケールを試聴';
+        pianoHint.textContent = '※ 鍵盤をタップ・クリックすると音が鳴ります（E-F間・B-C間は黒鍵なしの半音）。';
+        if (notesHeader) {
+          notesHeader.textContent = 'スケールの構成音（8音・クリックで単音試聴）';
+        }
+      }
+    }
+
     function renderQuestionCard() {
       const s = state.currentScale;
 
@@ -855,13 +899,14 @@
       document.getElementById('scaleKeyEn').textContent = s.nameEn;
       document.getElementById('scaleKeyJa').textContent = s.nameJa;
 
-      // サックス移調メモ
+      // サックス移調メモ・実音発音ガイド
       const saxBox = document.getElementById('saxMemoBox');
       if (state.saxMode) {
         saxBox.classList.remove('hidden');
         document.getElementById('saxMemoContent').innerHTML = `
-          実音（コンサートピッチ）が <strong>${s.nameEn}</strong> のとき、アルトサックス（E♭管）の楽譜では完全6度上（または短3度下）の
-          <strong class="underline decoration-amber-500 decoration-2">${s.saxAltoKey}</strong> として読み替えて吹きます。
+          楽譜・鍵盤の「<strong>C</strong>」を弾くと、アルトサックスの実音「<strong>E♭</strong>」が鳴ります。<br class="hidden sm:inline" />
+          現在の出題キー「<strong class="underline decoration-amber-500 decoration-2">${s.nameEn}</strong>」をそのままサックスの指使い（記譜音）で吹くと、
+          <strong class="text-amber-900 bg-amber-200/70 px-1.5 py-0.5 rounded">${s.concertKeyName}</strong> として響きます。
         `;
       } else {
         saxBox.classList.add('hidden');
@@ -979,12 +1024,10 @@
     function renderStaffSvg(scale) {
       const container = document.getElementById('staffSvgContainer');
 
-      // 音名ベース（C,D,E,F,G,A,B）から五線譜上のY座標（ステップ値：C4=0, D4=1, E4=2(第1線)...）を算出
       const letterOrder = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
       const rootLetter = scale.notesEn[0][0];
       const rootBaseStep = letterOrder.indexOf(rootLetter); // C4=0 〜 B4=6
 
-      // 五線の基準Y座標（第1線 E4 = y:100, 第5線 F5 = y:52, 1ステップ=6px）
       const stepToY = (stepFromC4) => 112 - stepFromC4 * 6;
 
       // 五線（5本の横線）
@@ -995,9 +1038,7 @@
       }
 
       // 調号の描画位置（ト音記号の右隣）
-      // ♯の位置（F5, C5, G5, D5, A4, E5, B4 のステップ値）
       const sharpSteps = [10, 7, 11, 8, 5, 9, 6];
-      // ♭の位置（B4, E5, A4, D5, G4, C5, F4 のステップ値）
       const flatSteps = [6, 9, 5, 8, 4, 7, 3];
 
       let keySigSvg = '';
@@ -1100,7 +1141,6 @@
         const scaleObj = SCALES_DATA.find((s) => s.id === keyId);
         const isSelected = scaleObj.id === state.currentScale.id;
 
-        // 12時（-90度）を0番目として30度ずつ時計回り
         const startAngleDeg = -90 - 15 + index * 30;
         const endAngleDeg = startAngleDeg + 30;
         const midAngleDeg = -90 + index * 30;
@@ -1217,6 +1257,7 @@
     }
 
     function updateAllViews() {
+      updateSaxModeUI();
       renderPianoKeyboard();
       renderQuestionCard();
       renderCircleOfFifthsSvg();
@@ -1232,7 +1273,7 @@
         state.isAnswerVisible = !state.isAnswerVisible;
         updateAllViews();
         if (state.isAnswerVisible) {
-          // 答えを開いたときに主音を軽く鳴らして耳でも確認できるようにする
+          // 答えを開いたときに主音を鳴らす（サックスモードON時は実音で発音）
           playPianoTone(state.currentScale.midi[0], 0.65);
         }
       });
@@ -1258,11 +1299,10 @@
         renderPianoKeyboard();
       });
 
-      // サックス（E♭管）メモ切り替え
+      // サックスモード (in E♭) 切り替え
       document.getElementById('toggleSaxModeBtn').addEventListener('click', () => {
         state.saxMode = !state.saxMode;
-        document.getElementById('saxModeStatus').textContent = state.saxMode ? 'ON' : 'OFF';
-        renderQuestionCard();
+        updateAllViews();
       });
 
       // フィルターボタン（全12キー / ♯系 / ♭系）
