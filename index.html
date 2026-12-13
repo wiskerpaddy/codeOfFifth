@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>五度圏（Circle of Fifths）＆メジャースケール練習アプリ</title>
+  <title>五度圏（Circle of Fifths）＆メジャースケール練習帳</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
       theme: {
@@ -35,7 +35,6 @@
     };
   </script>
   <style>
-    /* カスタムスクロールバーと鍵盤のインタラクション演出 */
     body {
       background-color: #FAF8F5;
       color: #1E293B;
@@ -53,7 +52,6 @@
     .piano-key-black:active, .piano-key-black.playing {
       transform: translateY(2px);
     }
-    /* 横スクロール時のスムーズな挙動 */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -61,11 +59,19 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
+    @keyframes popIn {
+      0% { transform: scale(0.95); opacity: 0; }
+      70% { transform: scale(1.02); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop-in {
+      animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between antialiased selection:bg-teal-light selection:text-navy">
 
-  <!-- ヘッダーバー -->
+  <!-- 共通ヘッダーバー -->
   <header class="bg-navy text-white shadow-md sticky top-0 z-30">
     <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
@@ -82,7 +88,7 @@
         </div>
       </div>
 
-      <!-- 表示・サックスモード切り替え -->
+      <!-- 表示・サックスモード切り替え（両画面共通） -->
       <div class="flex items-center gap-2 text-xs">
         <button id="toggleNoteLabelBtn" type="button"
           class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 font-medium transition flex items-center gap-1.5 border border-slate-600">
@@ -95,9 +101,29 @@
         </button>
       </div>
     </div>
+
+    <!-- 画面切り替えタブナビゲーション -->
+    <div class="bg-slate-800/95 border-t border-slate-700/80">
+      <div class="max-w-5xl mx-auto px-3 sm:px-6 pt-2 flex gap-2 overflow-x-auto no-scrollbar" role="tablist" aria-label="画面切り替え">
+        <button id="tabScreen1Btn" type="button" role="tab" aria-selected="true"
+          class="px-4 py-2.5 rounded-t-xl font-bold text-xs sm:text-sm transition flex items-center gap-2 shrink-0 bg-cream text-navy shadow-xs">
+          <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-teal text-white text-[11px] font-extrabold">1</span>
+          <span>画面1：スケール＆五度圏トレーニング</span>
+        </button>
+        <button id="tabScreen2Btn" type="button" role="tab" aria-selected="false"
+          class="px-4 py-2.5 rounded-t-xl font-bold text-xs sm:text-sm transition flex items-center gap-2 shrink-0 bg-slate-700/70 text-slate-300 hover:text-white hover:bg-slate-700">
+          <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-coral text-white text-[11px] font-extrabold">2</span>
+          <span>画面2：調号（♯・♭）法則＆当てはめドリル</span>
+          <span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded bg-coral-light text-coral">NEW</span>
+        </button>
+      </div>
+    </div>
   </header>
 
-  <main class="max-w-5xl w-full mx-auto px-3 sm:px-6 py-5 space-y-6 flex-grow">
+  <!-- ==========================================================================
+       遷移画面1：スケール＆五度圏トレーニング（既存機能を完全保持）
+       ========================================================================== -->
+  <div id="screen1Container" class="max-w-5xl w-full mx-auto px-3 sm:px-6 py-5 space-y-6 flex-grow">
 
     <!-- 1. 一番上：正確なピアノ鍵盤エリア（2オクターブ C4〜B5） -->
     <section aria-label="ピアノ鍵盤エリア" class="bg-paper rounded-2xl shadow-sm border border-slate-200/80 p-3 sm:p-5">
@@ -375,7 +401,265 @@
       </div>
     </section>
 
-  </main>
+  </div>
+
+  <!-- ==========================================================================
+       遷移画面2：調号（♯・♭）法則＆当てはめドリル（新規追加画面）
+       ========================================================================== -->
+  <div id="screen2Container" class="hidden max-w-5xl w-full mx-auto px-3 sm:px-6 py-5 space-y-6 flex-grow">
+
+    <!-- 法則の黄金ルール・カンニングペーパー（開閉可能） -->
+    <section aria-label="調号のつけ方ルールガイド" class="bg-paper rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+      <button id="toggleDrillRuleGuideBtn" type="button" aria-expanded="true"
+        class="w-full px-4 sm:px-6 py-3.5 flex items-center justify-between text-left bg-slate-50/80 hover:bg-slate-100/70 transition">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-navy text-white text-xs font-bold">?</span>
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-navy">調号のつけ方の法則（合言葉＆カウント法）</h2>
+            <p class="text-[11px] sm:text-xs text-slate-500">迷ったらここを確認！♯の「1個下の音まで」と♭の「＋1つ先まで」のルール</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1 text-xs font-bold text-teal shrink-0">
+          <span id="drillRuleGuideLabel">閉じる</span>
+          <svg id="drillRuleGuideChevron" class="w-4 h-4 transform rotate-180 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+      </button>
+
+      <div id="drillRuleGuideBody" class="p-4 sm:p-5 border-t border-slate-200/80 grid grid-cols-1 md:grid-cols-2 gap-4 bg-cream/40">
+        <!-- ♯系の法則カード -->
+        <div class="bg-white rounded-xl p-4 border-2 border-teal/30 shadow-2xs space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-0.5 rounded-full bg-teal-light text-teal font-extrabold text-xs">♯（シャープ）系の法則</span>
+            <span class="text-xs font-bold text-slate-400">主音の「1個下の音」まで</span>
+          </div>
+          <p class="text-xs sm:text-sm font-bold text-navy">
+            順番：<span class="text-teal tracking-wider">ファ・ド・ソ・レ・ラ・ミ・シ</span>
+          </p>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            主音（スタートの音）の<strong>「1個下の音（半音下）」</strong>を特定し、順番の<strong>ファ</strong>からその音まで全部に♯をつけます。<br/>
+            <span class="inline-block mt-1 px-2 py-1 rounded bg-slate-100 text-slate-700 font-medium">
+              例：<strong>ソ</strong>（G）なら1個下は<strong>ファ</strong> → <strong>ファ♯</strong>（1個）／ <strong>レ</strong>（D）なら1個下は<strong>ド</strong> → <strong>ファ♯・ド♯</strong>（2個）
+            </span>
+          </p>
+        </div>
+
+        <!-- ♭系の法則カード -->
+        <div class="bg-white rounded-xl p-4 border-2 border-coral/30 shadow-2xs space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-0.5 rounded-full bg-coral-light text-coral font-extrabold text-xs">♭（フラット）系の法則</span>
+            <span class="text-xs font-bold text-slate-400">主音から「＋1つ先」まで</span>
+          </div>
+          <p class="text-xs sm:text-sm font-bold text-navy">
+            順番：<span class="text-coral tracking-wider">シ・ミ・ラ・レ・ソ・ド・ファ</span>
+            <span class="text-[11px] font-normal text-slate-500 block sm:inline">（ミ・シ・ラ・レ・ソ・ド・ファの順で記憶もOK！）</span>
+          </p>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            順番の中で<strong>主音</strong>を見つけ、そこから<strong>「＋1つ先」</strong>の音まで全部に♭をつけます。<br/>
+            <span class="inline-block mt-1 px-2 py-1 rounded bg-slate-100 text-slate-700 font-medium">
+              例：<strong>シ♭</strong>なら「シ」の＋1つ先の「ミ」まで → <strong>シ♭・ミ♭</strong>（2個）<br/>
+              ※ <strong>ファ</strong>（F Major）だけは例外で<strong>「シ♭」1つだけ</strong>！
+            </span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ドリルメインカード -->
+    <section aria-label="調号当てはめドリル" class="bg-paper rounded-2xl shadow-md border border-slate-200/90 overflow-hidden">
+      <!-- トップバー：問題番号・スコア・出題フィルター -->
+      <div class="bg-slate-50 border-b border-slate-200/80 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="drillQuestionBadge" class="px-2.5 py-1 rounded-lg bg-navy text-white text-xs font-extrabold">
+            第 1 問
+          </span>
+          <!-- 連続正解＆正答率カウンター -->
+          <div class="flex items-center gap-2 bg-white px-3 py-1 rounded-lg border border-slate-200 text-xs">
+            <span class="text-slate-500">連続正解:</span>
+            <strong id="drillStreakCount" class="text-coral font-black text-sm">0</strong>
+            <span class="text-slate-300">|</span>
+            <span class="text-slate-500">正答率:</span>
+            <strong id="drillAccuracyText" class="text-teal font-bold">- % (0/0)</strong>
+          </div>
+        </div>
+
+        <!-- フィルター選択（全問 / ♯系のみ / ♭系のみ） -->
+        <div class="flex items-center gap-1 bg-slate-200/70 p-0.5 rounded-lg text-xs">
+          <button type="button" data-drill-filter="all" class="drill-filter-btn px-2.5 py-1 rounded-md font-bold bg-white text-navy shadow-xs transition">全問（♯・♭混合）</button>
+          <button type="button" data-drill-filter="sharp" class="drill-filter-btn px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-navy transition">♯系のみ</button>
+          <button type="button" data-drill-filter="flat" class="drill-filter-btn px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-navy transition">♭系のみ</button>
+        </div>
+      </div>
+
+      <!-- 問題提示エリア -->
+      <div class="p-5 sm:p-8">
+        <div class="text-center mb-6">
+          <p class="text-xs sm:text-sm font-bold text-slate-500 mb-2">
+            このメジャースケールには <span class="text-teal underline">♯</span> と <span class="text-coral underline">♭</span> のどちらが、いくつ・どの音につきますか？
+          </p>
+
+          <div class="inline-flex flex-col items-center justify-center px-7 py-4 rounded-2xl bg-cream border-2 border-slate-200/90 min-w-[270px] sm:min-w-[360px] shadow-2xs">
+            <span id="drillKeyEn" class="text-4xl sm:text-5xl font-black tracking-tight text-navy">
+              G Major
+            </span>
+            <span id="drillKeyJa" class="text-base sm:text-lg font-bold text-teal mt-1">
+              G メジャースケール（ソから始まる）
+            </span>
+          </div>
+
+          <!-- サックスモードON時の補足表示 -->
+          <div id="drillSaxBanner" class="hidden max-w-xl mx-auto mt-3 px-3 py-2 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950 font-medium">
+            🎷 サックスモードON中：解説の試聴ボタンで <strong>in E♭ の実音（+3半音）</strong> が鳴ります
+          </div>
+        </div>
+
+        <!-- インタラクティブ解答エリア（Step 1 & Step 2） -->
+        <div class="max-w-3xl mx-auto space-y-6 bg-slate-50/80 p-4 sm:p-6 rounded-2xl border border-slate-200/90">
+          
+          <!-- Step 1: 調号の種類を選択 -->
+          <div>
+            <div class="flex items-center gap-2 mb-2.5">
+              <span class="px-2 py-0.5 rounded bg-navy text-white text-[11px] font-extrabold">STEP 1</span>
+              <span class="text-sm font-bold text-navy">調号の種類を選ぼう（♯系 か ♭系 か）</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 sm:gap-4">
+              <button id="selectTypeSharpBtn" type="button"
+                class="p-3.5 sm:p-4 rounded-xl border-2 border-slate-200 bg-white hover:border-teal/60 text-navy font-bold transition flex flex-col sm:flex-row items-center justify-center gap-2 cursor-pointer">
+                <span class="text-2xl font-black text-teal">♯</span>
+                <div class="text-center sm:text-left">
+                  <div class="text-sm sm:text-base font-extrabold">♯（シャープ）系</div>
+                  <div class="text-[11px] text-slate-500">ファ・ド・ソ・レ・ラ・ミ・シ</div>
+                </div>
+              </button>
+
+              <button id="selectTypeFlatBtn" type="button"
+                class="p-3.5 sm:p-4 rounded-xl border-2 border-slate-200 bg-white hover:border-coral/60 text-navy font-bold transition flex flex-col sm:flex-row items-center justify-center gap-2 cursor-pointer">
+                <span class="text-2xl font-black text-coral">♭</span>
+                <div class="text-center sm:text-left">
+                  <div class="text-sm sm:text-base font-extrabold">♭（フラット）系</div>
+                  <div class="text-[11px] text-slate-500">シ・ミ・ラ・レ・ソ・ド・ファ</div>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Step 2: どこまで調号がつくかワンタップ選択 -->
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-navy text-white text-[11px] font-extrabold">STEP 2</span>
+                <span id="step2InstructionText" class="text-sm font-bold text-navy">
+                  調号がつく「最後の音」をタップ（先頭からその音までまとめて選択されます）
+                </span>
+              </div>
+              <span id="drillSelectionSummary" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-slate-200 text-slate-600">
+                未選択
+              </span>
+            </div>
+
+            <!-- 7音並びのワンタップ範囲選択ボタン群 -->
+            <div id="drillNotesSelectorArea" class="bg-white p-3 sm:p-4 rounded-xl border border-slate-200">
+              <p id="drillStep2Placeholder" class="text-center text-xs sm:text-sm text-slate-400 py-4 font-medium">
+                ↑ 先に STEP 1 で「♯（シャープ）系」または「♭（フラット）系」を選択してください
+              </p>
+              <div id="drillNoteButtonsGrid" class="hidden grid-cols-7 gap-1.5 sm:gap-2.5">
+                <!-- JSで7音の順番ボタンを動的生成 -->
+              </div>
+              <div id="drillNoteOrderHint" class="hidden mt-2.5 flex items-center justify-between text-[11px] text-slate-500">
+                <span>※ タップした音まで左から順番にハイライトされます</span>
+                <button id="clearDrillSelectionBtn" type="button" class="text-slate-500 hover:text-navy underline font-semibold">
+                  選択をクリア
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- アクションボタン：答え合わせ / 次の問題 -->
+          <div class="pt-2 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+            <button id="checkDrillAnswerBtn" type="button"
+              class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-coral hover:bg-coral/90 active:scale-98 text-white font-extrabold text-sm sm:text-base shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              <span>答え合わせをする</span>
+            </button>
+
+            <button id="nextDrillQuestionBtn" type="button"
+              class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-navy hover:bg-slate-800 active:scale-98 text-white font-bold text-sm sm:text-base shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+              </svg>
+              <span>次の問題へ（ランダム出題）</span>
+            </button>
+          </div>
+          <p class="text-center text-[11px] text-slate-400">
+            ヒント：キーボードの <kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded text-slate-600 font-mono">Enter</kbd> キーで「答え合わせ」→「次の問題へ」を連続操作できます
+          </p>
+        </div>
+      </div>
+
+      <!-- 判定結果 ＆ 法則のステップ視覚解説パネル（答え合わせ後に表示） -->
+      <div id="drillResultPanel" class="hidden border-t-2 border-dashed border-slate-200 bg-slate-50/90 p-5 sm:p-8 space-y-6">
+        
+        <!-- 正解 / 不正解バナー -->
+        <div id="drillVerdictBanner" class="rounded-2xl p-4 sm:p-5 border-2 flex flex-col sm:flex-row items-center justify-between gap-4 animate-pop-in">
+          <!-- JSで正解/不正解のメッセージと正解調号を表示 -->
+        </div>
+
+        <!-- 法則の導き方ビジュアル解説ボックス -->
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-2xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <h3 class="text-sm sm:text-base font-extrabold text-navy flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-teal-mid"></span>
+              この問題の「調号の法則」導き方ステップ
+            </h3>
+            <span id="drillRuleKeywordBadge" class="text-xs font-extrabold px-3 py-1 rounded-full bg-cream border border-slate-200 text-navy">
+              合言葉：ファ・ド・ソ・レ・ラ・ミ・シ
+            </span>
+          </div>
+
+          <!-- ステップ図解（主音 → 導き方 → 該当範囲ハイライト） -->
+          <div id="drillRuleDerivationContent" class="space-y-4">
+            <!-- JSで詳細ステップと7音ビジュアル図解を描画 -->
+          </div>
+        </div>
+
+        <!-- 耳と構成音での確認ボックス -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <span class="text-xs sm:text-sm font-bold text-navy block">正解スケールの構成音（8音・タップで単音試聴）</span>
+              <span class="text-[11px] text-slate-500">法則で導いた音に実際に ♯ / ♭ がついているか確かめよう</span>
+            </div>
+            <button id="playDrillScaleBtn" type="button"
+              class="px-4 py-2 rounded-xl bg-teal hover:bg-teal/90 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
+              </svg>
+              <span id="playDrillScaleBtnLabel">このスケールを試聴する</span>
+            </button>
+          </div>
+
+          <div id="drillScaleNotesGrid" class="grid grid-cols-4 sm:grid-cols-8 gap-2">
+            <!-- JSで8音カードを描画 -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </div>
+
+  <!-- インラインメッセージトースト（alert不使用の通知UI） -->
+  <div id="toastMessageBox" role="status" aria-live="polite"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toastMessageInner" class="px-4 py-2.5 rounded-xl bg-navy text-white text-xs sm:text-sm font-bold shadow-lg border border-slate-700 flex items-center gap-2">
+      <span>⚠️</span>
+      <span id="toastMessageText">種類と音を選択してください</span>
+    </div>
+  </div>
 
   <footer class="max-w-5xl w-full mx-auto px-4 py-5 text-center text-xs text-slate-400">
     Circle of Fifths & Major Scale Practice App — 頭で整理して、指と耳で覚える音楽理論トレーニング
@@ -384,33 +668,31 @@
   <script>
     /**
      * ============================================================================
-     * 1. 音楽理論データ定義（12種類のメジャースケール & 五度圏データ）
+     * 1. 音楽理論データ定義（画面1用の12キー ＋ 画面2ドリル専用のGb Major拡張データ）
      * ============================================================================
-     * midi: C4 = 60 を基準とした各構成音のMIDIノート番号（8音分）
-     * type: 'none' | 'sharp' | 'flat'
-     * count: 調号の数
-     * concertKeyName: サックスモード（in E♭）で記譜されたこのスケールを吹いたときの実音（コンサートピッチ）キー名
      */
     const SCALES_DATA = [
       {
         id: 'C',
         nameEn: 'C Major',
         nameJa: 'C メジャースケール（ハ長調 / ドから始まる）',
+        rootJaShort: 'ド',
         type: 'none',
         count: 0,
         accidentalsJa: 'なし（すべて白鍵）',
         notesEn: ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C'],
         notesJa: ['ド', 'レ', 'ミ', 'ファ', 'ソ', 'ラ', 'シ', 'ド'],
         midi: [60, 62, 64, 65, 67, 69, 71, 72],
-        alteredIndices: [], // 変化する音のインデックス（0〜7）
+        alteredIndices: [],
         tip: 'ピアノの白鍵だけで「全・全・半・全・全・全・半」が成立する基準のスケールです。',
         concertKeyName: 'E♭ Major（実音：ミ♭・ファ・ソ・ラ♭・シ♭・ド・レ・ミ♭）',
-        circlePos: 0 // 12時の位置 (0〜11)
+        circlePos: 0
       },
       {
         id: 'G',
         nameEn: 'G Major',
         nameJa: 'G メジャースケール（ト長調 / ソから始まる）',
+        rootJaShort: 'ソ',
         type: 'sharp',
         count: 1,
         accidentalsJa: 'ファ♯',
@@ -426,6 +708,7 @@
         id: 'D',
         nameEn: 'D Major',
         nameJa: 'D メジャースケール（ニ長調 / レから始まる）',
+        rootJaShort: 'レ',
         type: 'sharp',
         count: 2,
         accidentalsJa: 'ファ♯・ド♯',
@@ -441,6 +724,7 @@
         id: 'A',
         nameEn: 'A Major',
         nameJa: 'A メジャースケール（イ長調 / ラから始まる）',
+        rootJaShort: 'ラ',
         type: 'sharp',
         count: 3,
         accidentalsJa: 'ファ♯・ド♯・ソ♯',
@@ -456,6 +740,7 @@
         id: 'E',
         nameEn: 'E Major',
         nameJa: 'E メジャースケール（ホ長調 / ミから始まる）',
+        rootJaShort: 'ミ',
         type: 'sharp',
         count: 4,
         accidentalsJa: 'ファ♯・ド♯・ソ♯・レ♯',
@@ -471,6 +756,7 @@
         id: 'B',
         nameEn: 'B Major',
         nameJa: 'B メジャースケール（ロ長調 / シから始まる）',
+        rootJaShort: 'シ',
         type: 'sharp',
         count: 5,
         accidentalsJa: 'ファ♯・ド♯・ソ♯・レ♯・ラ♯',
@@ -486,6 +772,7 @@
         id: 'F#',
         nameEn: 'F# Major',
         nameJa: 'F♯ メジャースケール（嬰ヘ長調 / ファ♯から始まる）',
+        rootJaShort: 'ファ♯',
         type: 'sharp',
         count: 6,
         accidentalsJa: 'ファ♯・ド♯・ソ♯・レ♯・ラ♯・ミ♯',
@@ -501,6 +788,7 @@
         id: 'Db',
         nameEn: 'Db Major',
         nameJa: 'D♭ メジャースケール（変ニ長調 / レ♭から始まる）',
+        rootJaShort: 'レ♭',
         type: 'flat',
         count: 5,
         accidentalsJa: 'シ♭・ミ♭・ラ♭・レ♭・ソ♭',
@@ -516,6 +804,7 @@
         id: 'Ab',
         nameEn: 'Ab Major',
         nameJa: 'A♭ メジャースケール（変イ長調 / ラ♭から始まる）',
+        rootJaShort: 'ラ♭',
         type: 'flat',
         count: 4,
         accidentalsJa: 'シ♭・ミ♭・ラ♭・レ♭',
@@ -531,6 +820,7 @@
         id: 'Eb',
         nameEn: 'Eb Major',
         nameJa: 'E♭ メジャースケール（変ホ長調 / ミ♭から始まる）',
+        rootJaShort: 'ミ♭',
         type: 'flat',
         count: 3,
         accidentalsJa: 'シ♭・ミ♭・ラ♭',
@@ -546,6 +836,7 @@
         id: 'Bb',
         nameEn: 'Bb Major',
         nameJa: 'B♭ メジャースケール（変ロ長調 / シ♭から始まる）',
+        rootJaShort: 'シ♭',
         type: 'flat',
         count: 2,
         accidentalsJa: 'シ♭・ミ♭',
@@ -561,6 +852,7 @@
         id: 'F',
         nameEn: 'F Major',
         nameJa: 'F メジャースケール（ヘ長調 / ファから始まる）',
+        rootJaShort: 'ファ',
         type: 'flat',
         count: 1,
         accidentalsJa: 'シ♭',
@@ -572,6 +864,30 @@
         concertKeyName: 'A♭ Major（実音：ラ♭・シ♭・ド・レ♭・ミ♭・ファ・ソ・ラ♭）',
         circlePos: 11
       }
+    ];
+
+    // 画面2（調号当てはめドリル）用：♭6つ（Gb Major）を追加した全12調号キーセット
+    const GB_MAJOR_DATA = {
+      id: 'Gb',
+      nameEn: 'Gb Major',
+      nameJa: 'G♭ メジャースケール（変ト長調 / ソ♭から始まる）',
+      rootJaShort: 'ソ♭',
+      type: 'flat',
+      count: 6,
+      accidentalsJa: 'シ♭・ミ♭・ラ♭・レ♭・ソ♭・ド♭',
+      notesEn: ['Gb', 'Ab', 'Bb', 'Cb', 'Db', 'Eb', 'F', 'Gb'],
+      notesJa: ['ソ♭', 'ラ♭', 'シ♭', 'ド♭', 'レ♭', 'ミ♭', 'ファ', 'ソ♭'],
+      midi: [66, 68, 70, 71, 73, 75, 77, 78],
+      alteredIndices: [0, 1, 2, 3, 4, 5, 7],
+      tip: '♭6つのキー！♭の順番「シ・ミ・ラ・レ・ソ・ド」の6つにつきます（主音「ソ♭」の＋1つ先である「ド♭」まで）。',
+      concertKeyName: 'A Major（実音：ラ・シ・ド♯・レ・ミ・ファ♯・ソ♯・ラ）',
+      circlePos: 6
+    };
+
+    // ドリル出題対象12キー（♯系6種：G, D, A, E, B, F# / ♭系6種：F, Bb, Eb, Ab, Db, Gb）
+    const DRILL_SCALES_DATA = [
+      ...SCALES_DATA.filter((s) => s.type === 'sharp' || s.type === 'flat'),
+      GB_MAJOR_DATA
     ];
 
     const SHARP_ORDER = [
@@ -594,34 +910,63 @@
       { ja: 'ファ', en: 'Fb' }
     ];
 
-    // 五度圏の時計回り12方位配列
     const CIRCLE_ORDER_IDS = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'Db', 'Ab', 'Eb', 'Bb', 'F'];
-
-    // アルトサックス（in E♭）移調シフト量：記譜 C4(60) → 実音 E♭4(63) (+3半音)
     const SAX_EB_SEMITONE_SHIFT = 3;
 
     /**
      * ============================================================================
-     * 2. アプリケーション状態管理
+     * 2. アプリケーション状態管理（画面1 ＋ 画面2 ドリル状態）
      * ============================================================================
      */
     const state = {
-      currentScale: SCALES_DATA[3], // 初期出題は A Major
+      activeScreen: 1, // 1 | 2
+      // 画面1用状態
+      currentScale: SCALES_DATA[3], // A Major
       isAnswerVisible: false,
       questionCount: 1,
-      filter: 'all', // 'all' | 'sharp' | 'flat'
-      labelMode: 'both', // 'both' (C/ド) | 'en' (C) | 'ja' (ド) | 'none'
+      filter: 'all',
+      labelMode: 'both',
       saxMode: false,
       isCircleOpen: false,
+      // オーディオ状態
       audioCtx: null,
-      isPlayingSequence: false
+      isPlayingSequence: false,
+      // 画面2（調号当てはめドリル）用状態
+      drill: {
+        currentQuestion: DRILL_SCALES_DATA[0], // 初期は G Major
+        filter: 'all', // 'all' | 'sharp' | 'flat'
+        questionNumber: 1,
+        selectedType: null, // 'sharp' | 'flat' | null
+        selectedCount: 0,   // 0〜7（先頭から何個選択されているか）
+        isAnswered: false,
+        isCorrect: false,
+        totalAnswered: 0,
+        totalCorrect: 0,
+        streak: 0,
+        isRuleGuideOpen: true
+      }
     };
 
     /**
      * ============================================================================
-     * 3. Web Audio API（優しいエレクトリックピアノ／管楽器風の温かみある音色生成）
+     * 3. Web Audio API（ピアノ／管楽器風トーン生成 & トースト通知）
      * ============================================================================
      */
+    let toastTimer = null;
+    function showToast(message) {
+      const box = document.getElementById('toastMessageBox');
+      const textEl = document.getElementById('toastMessageText');
+      if (!box || !textEl) return;
+      textEl.textContent = message;
+      box.classList.remove('opacity-0');
+      box.classList.add('opacity-100');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.remove('opacity-100');
+        box.classList.add('opacity-0');
+      }, 2400);
+    }
+
     function getAudioContext() {
       if (!state.audioCtx) {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -637,21 +982,14 @@
       return 440 * Math.pow(2, (midi - 69) / 12);
     }
 
-    /**
-     * 音を鳴らす関数
-     * @param {number} writtenMidi - 画面・鍵盤上の記譜MIDIノート番号（例: C4 = 60）
-     * @param {number} duration - 音の長さ（秒）
-     */
     function playPianoTone(writtenMidi, duration = 0.75) {
       try {
         const ctx = getAudioContext();
         const now = ctx.currentTime;
 
-        // サックスモードON時は +3半音（C4=60 → Eb4=63）に移調した実音周波数で発音
         const soundingMidi = state.saxMode ? writtenMidi + SAX_EB_SEMITONE_SHIFT : writtenMidi;
         const freq = midiToFreq(soundingMidi);
 
-        // 基音（サイン波）＋倍音（三角波）で柔らかく温かみのある音に
         const osc1 = ctx.createOscillator();
         const osc2 = ctx.createOscillator();
         const gainNode = ctx.createGain();
@@ -685,7 +1023,6 @@
         osc1.stop(now + duration + 0.05);
         osc2.stop(now + duration + 0.05);
 
-        // 鍵盤の視覚フィードバックは実際に指で押した・楽譜上の記譜鍵盤（writtenMidi）を光らせる
         flashPianoKey(writtenMidi, Math.min(duration * 600, 320));
       } catch (e) {
         console.warn('Audio playback skipped:', e);
@@ -701,14 +1038,13 @@
       }, ms);
     }
 
-    async function playCurrentScaleSequence() {
+    async function playScaleSequence(scaleObj, buttonId = 'playScaleBtn') {
       if (state.isPlayingSequence) return;
       state.isPlayingSequence = true;
-      const btn = document.getElementById('playScaleBtn');
-      btn.classList.add('opacity-70');
+      const btn = document.getElementById(buttonId);
+      if (btn) btn.classList.add('opacity-70');
 
-      const notes = state.currentScale.midi;
-      // 上行（8音）→ 少し間を置いて下行（7音）
+      const notes = scaleObj.midi;
       const sequence = [...notes, ...notes.slice(0, -1).reverse()];
 
       for (let i = 0; i < sequence.length; i++) {
@@ -719,20 +1055,59 @@
       }
 
       state.isPlayingSequence = false;
-      btn.classList.remove('opacity-70');
+      if (btn) btn.classList.remove('opacity-70');
     }
 
     /**
      * ============================================================================
-     * 4. 正確な2オクターブ・ピアノ鍵盤描画（C4=60 〜 B5=83）
-     *    白鍵14枚（C,D,E,F,G,A,B × 2）、黒鍵10本（2本組＋3本組 × 2）
-     *    E-F間、B-C間には絶対に黒鍵を描画しない厳密構造
+     * 4. 画面遷移制御（画面1 ⇄ 画面2）
+     * ============================================================================
+     */
+    function switchScreen(screenNumber) {
+      if (state.activeScreen === screenNumber) return;
+
+      // 進行中の音声シーケンスを即座に停止
+      state.isPlayingSequence = false;
+      state.activeScreen = screenNumber;
+
+      const s1Container = document.getElementById('screen1Container');
+      const s2Container = document.getElementById('screen2Container');
+      const tab1 = document.getElementById('tabScreen1Btn');
+      const tab2 = document.getElementById('tabScreen2Btn');
+
+      if (screenNumber === 1) {
+        s1Container.classList.remove('hidden');
+        s2Container.classList.add('hidden');
+
+        tab1.setAttribute('aria-selected', 'true');
+        tab1.className = 'px-4 py-2.5 rounded-t-xl font-bold text-xs sm:text-sm transition flex items-center gap-2 shrink-0 bg-cream text-navy shadow-xs';
+
+        tab2.setAttribute('aria-selected', 'false');
+        tab2.className = 'px-4 py-2.5 rounded-t-xl font-bold text-xs sm:text-sm transition flex items-center gap-2 shrink-0 bg-slate-700/70 text-slate-300 hover:text-white hover:bg-slate-700';
+
+        updateAllViews();
+      } else {
+        s1Container.classList.add('hidden');
+        s2Container.classList.remove('hidden');
+
+        tab2.setAttribute('aria-selected', 'true');
+        tab2.className = 'px-4 py-2.5 rounded-t-xl font-bold text-xs sm:text-sm transition flex items-center gap-2 shrink-0 bg-cream text-navy shadow-xs';
+
+        tab1.setAttribute('aria-selected', 'false');
+        tab1.className = 'px-4 py-2.5 rounded-t-xl font-bold text-xs sm:text-sm transition flex items-center gap-2 shrink-0 bg-slate-700/70 text-slate-300 hover:text-white hover:bg-slate-700';
+
+        renderDrillView();
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 5. 画面1：2オクターブ・ピアノ鍵盤描画 & 出題・五線譜・五度圏描画
      * ============================================================================
      */
     function renderPianoKeyboard() {
       const wrapper = document.getElementById('pianoWrapper');
 
-      // 1オクターブ内の白鍵定義（offsetはCからの半音数）
       const whiteKeyDefs = [
         { en: 'C', ja: 'ド', offset: 0 },
         { en: 'D', ja: 'レ', offset: 2 },
@@ -743,18 +1118,14 @@
         { en: 'B', ja: 'シ', offset: 11 }
       ];
 
-      // 1オクターブ内の黒鍵定義
       const blackKeyDefs = [
         { label: 'C♯/D♭', offset: 1, whiteBoundaryIndex: 1 },
         { label: 'D♯/E♭', offset: 3, whiteBoundaryIndex: 2 },
-        // whiteBoundaryIndex: 3 は E と F の境界 → 黒鍵なし！
         { label: 'F♯/G♭', offset: 6, whiteBoundaryIndex: 4 },
         { label: 'G♯/A♭', offset: 8, whiteBoundaryIndex: 5 },
         { label: 'A♯/B♭', offset: 10, whiteBoundaryIndex: 6 }
-        // whiteBoundaryIndex: 7 は B と C の境界 → 黒鍵なし！
       ];
 
-      // ハイライト用セット作成（答え表示時のみ有効・記譜音ベース）
       const rootMidi = state.isAnswerVisible ? state.currentScale.midi[0] : null;
       const scaleMidiSet = new Set(state.isAnswerVisible ? state.currentScale.midi : []);
       const alteredMidiSet = new Set(
@@ -768,7 +1139,6 @@
           <div class="relative w-full h-full flex">
       `;
 
-      // 2オクターブ分（oct = 0: C4〜B4, oct = 1: C5〜B5）の白鍵14枚をflexで均等配置
       for (let oct = 0; oct < 2; oct++) {
         const baseMidi = 60 + oct * 12;
         whiteKeyDefs.forEach((wk) => {
@@ -812,7 +1182,6 @@
         });
       }
 
-      // 黒鍵オーバーレイ層（白鍵14枚基準のパーセント座標で厳密配置）
       const whiteKeyWidthPct = 100 / 14;
       const blackKeyWidthPct = whiteKeyWidthPct * 0.62;
 
@@ -854,11 +1223,6 @@
       wrapper.innerHTML = html;
     }
 
-    /**
-     * ============================================================================
-     * 5. サックスモードUI状態と出題カード ＆ 答え・五線譜の描画
-     * ============================================================================
-     */
     function updateSaxModeUI() {
       const btn = document.getElementById('toggleSaxModeBtn');
       const statusEl = document.getElementById('saxModeStatus');
@@ -866,6 +1230,8 @@
       const playBtnLabel = document.getElementById('playScaleBtnLabel');
       const pianoHint = document.getElementById('pianoHintText');
       const notesHeader = document.getElementById('scaleNotesHeaderLabel');
+      const drillSaxBanner = document.getElementById('drillSaxBanner');
+      const drillPlayLabel = document.getElementById('playDrillScaleBtnLabel');
 
       btn.setAttribute('aria-pressed', String(state.saxMode));
 
@@ -879,6 +1245,8 @@
         if (notesHeader) {
           notesHeader.textContent = 'スケールの構成音（記譜音・クリックでサックス実音を試聴）';
         }
+        if (drillSaxBanner) drillSaxBanner.classList.remove('hidden');
+        if (drillPlayLabel) drillPlayLabel.textContent = '実音で試聴 (in E♭)';
       } else {
         btn.className = 'px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold transition flex items-center gap-1.5 border border-slate-600';
         statusEl.textContent = 'OFF';
@@ -889,6 +1257,8 @@
         if (notesHeader) {
           notesHeader.textContent = 'スケールの構成音（8音・クリックで単音試聴）';
         }
+        if (drillSaxBanner) drillSaxBanner.classList.add('hidden');
+        if (drillPlayLabel) drillPlayLabel.textContent = 'このスケールを試聴する';
       }
     }
 
@@ -899,7 +1269,6 @@
       document.getElementById('scaleKeyEn').textContent = s.nameEn;
       document.getElementById('scaleKeyJa').textContent = s.nameJa;
 
-      // サックス移調メモ・実音発音ガイド
       const saxBox = document.getElementById('saxMemoBox');
       if (state.saxMode) {
         saxBox.classList.remove('hidden');
@@ -912,7 +1281,6 @@
         saxBox.classList.add('hidden');
       }
 
-      // ボタンテキスト切り替え
       const toggleText = document.getElementById('toggleAnswerText');
       const answerPanel = document.getElementById('answerPanel');
 
@@ -929,7 +1297,6 @@
     function renderAnswerDetails() {
       const s = state.currentScale;
 
-      // 1. 調号バッジと内訳
       const badgeEl = document.getElementById('answerSignatureBadge');
       const listEl = document.getElementById('answerAccidentalsList');
       const tipEl = document.getElementById('answerRuleTip');
@@ -949,7 +1316,6 @@
       }
       tipEl.textContent = s.tip;
 
-      // 2. 調号がつく順番のハイライト
       const sharpCount = s.type === 'sharp' ? s.count : 0;
       const flatCount = s.type === 'flat' ? s.count : 0;
 
@@ -984,7 +1350,6 @@
         `;
       }).join('');
 
-      // 3. スケール8音カード
       const scaleGrid = document.getElementById('scaleNotesGrid');
       scaleGrid.innerHTML = s.notesEn.map((enNote, idx) => {
         const isRoot = idx === 0 || idx === 7;
@@ -1012,32 +1377,24 @@
         `;
       }).join('');
 
-      // 4. SVG五線譜描画
       renderStaffSvg(s);
     }
 
-    /**
-     * ============================================================================
-     * 6. SVG五線譜描画（ト音記号＋調号＋スケール8音）
-     * ============================================================================
-     */
     function renderStaffSvg(scale) {
       const container = document.getElementById('staffSvgContainer');
 
       const letterOrder = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
       const rootLetter = scale.notesEn[0][0];
-      const rootBaseStep = letterOrder.indexOf(rootLetter); // C4=0 〜 B4=6
+      const rootBaseStep = letterOrder.indexOf(rootLetter);
 
       const stepToY = (stepFromC4) => 112 - stepFromC4 * 6;
 
-      // 五線（5本の横線）
       let staffLines = '';
       for (let line = 0; line < 5; line++) {
         const y = 52 + line * 12;
         staffLines += `<line x1="20" y1="${y}" x2="540" y2="${y}" stroke="#64748B" stroke-width="1.2" />`;
       }
 
-      // 調号の描画位置（ト音記号の右隣）
       const sharpSteps = [10, 7, 11, 8, 5, 9, 6];
       const flatSteps = [6, 9, 5, 8, 4, 7, 3];
 
@@ -1060,7 +1417,6 @@
         }
       }
 
-      // 8音の音符描画
       const startX = Math.max(sigEndX + 18, 96);
       const spacingX = (510 - startX) / 7;
       let notesSvg = '';
@@ -1073,7 +1429,6 @@
         const isRoot = i === 0 || i === 7;
         const isAltered = scale.alteredIndices.includes(i);
 
-        // 加線（C4=step 0 や A5=step 12, B5=step 13 の場合）
         if (step <= 0) {
           notesSvg += `<line x1="${cx - 12}" y1="${stepToY(0)}" x2="${cx + 12}" y2="${stepToY(0)}" stroke="#334155" stroke-width="1.4" />`;
         }
@@ -1081,7 +1436,6 @@
           notesSvg += `<line x1="${cx - 12}" y1="${stepToY(12)}" x2="${cx + 12}" y2="${stepToY(12)}" stroke="#334155" stroke-width="1.4" />`;
         }
 
-        // 変化音には視認性のため臨時記号も小さく添える
         if (noteLabel.includes('#')) {
           notesSvg += `<text x="${cx - 13}" y="${cy + 5}" font-size="15" font-weight="bold" fill="#0F766E" text-anchor="middle">♯</text>`;
         } else if (noteLabel.includes('b')) {
@@ -1090,19 +1444,16 @@
 
         const fillColor = isRoot ? '#EA580C' : (isAltered ? '#0F766E' : '#1E293B');
 
-        // 符頭（楕円）
         notesSvg += `
           <ellipse cx="${cx}" cy="${cy}" rx="6.5" ry="4.8" transform="rotate(-18 ${cx} ${cy})" fill="${fillColor}" />
         `;
 
-        // 符幹（B4=step 6 未満は上向き、以上は下向き）
         if (step < 6) {
           notesSvg += `<line x1="${cx + 5.8}" y1="${cy}" x2="${cx + 5.8}" y2="${cy - 30}" stroke="${fillColor}" stroke-width="1.6" />`;
         } else {
           notesSvg += `<line x1="${cx - 5.8}" y1="${cy}" x2="${cx - 5.8}" y2="${cy + 30}" stroke="${fillColor}" stroke-width="1.6" />`;
         }
 
-        // 音名ラベル（五線の下）
         notesSvg += `
           <text x="${cx}" y="136" font-size="11" font-weight="bold" fill="${fillColor}" text-anchor="middle">${noteLabel}</text>
         `;
@@ -1111,22 +1462,15 @@
       container.innerHTML = `
         <svg viewBox="0 0 560 148" class="w-full max-w-[640px] h-auto">
           ${staffLines}
-          <!-- ト音記号 -->
           <text x="38" y="96" font-size="56" fill="#1E293B" text-anchor="middle" font-family="serif">𝄞</text>
           ${keySigSvg}
           ${notesSvg}
-          <!-- 終止線 -->
           <line x1="534" y1="52" x2="534" y2="100" stroke="#1E293B" stroke-width="1.2" />
           <line x1="539" y1="52" x2="539" y2="100" stroke="#1E293B" stroke-width="3" />
         </svg>
       `;
     }
 
-    /**
-     * ============================================================================
-     * 7. インタラクティブ五度圏（Circle of Fifths）SVG描画
-     * ============================================================================
-     */
     function renderCircleOfFifthsSvg() {
       const wrapper = document.getElementById('circleOfFifthsSvgWrapper');
       const cx = 200;
@@ -1203,13 +1547,11 @@
 
       wrapper.innerHTML = `
         <svg viewBox="0 0 400 400" class="w-full h-full drop-shadow-xs select-none">
-          <!-- 外周の案内ラベル -->
           <text x="295" y="24" font-size="11" font-weight="bold" fill="#0F766E" text-anchor="middle">♯が増える（右回り）→</text>
           <text x="105" y="24" font-size="11" font-weight="bold" fill="#EA580C" text-anchor="middle">← ♭が増える（左回り）</text>
 
           ${slicesSvg}
 
-          <!-- 中央の円と現在キー表示 -->
           <circle cx="${cx}" cy="${cy}" r="${innerR - 4}" fill="#FAF8F5" stroke="#E2E8F0" stroke-width="1.5" />
           <text x="${cx}" y="${cy - 18}" font-size="11" font-weight="700" fill="#64748B" text-anchor="middle">CIRCLE OF FIFTHS</text>
           <text x="${cx}" y="${cy + 4}" font-size="22" font-weight="900" fill="#1E293B" text-anchor="middle">${state.currentScale.nameEn}</text>
@@ -1220,11 +1562,6 @@
       `;
     }
 
-    /**
-     * ============================================================================
-     * 8. インタラクション制御（出題切り替え・トグル・フィルター）
-     * ============================================================================
-     */
     function pickNextRandomScale() {
       state.isPlayingSequence = false;
 
@@ -1235,7 +1572,6 @@
         candidates = SCALES_DATA.filter((s) => s.type === 'flat' || s.type === 'none');
       }
 
-      // 同じスケールが連続しないように除外
       const filtered = candidates.filter((s) => s.id !== state.currentScale.id);
       const pool = filtered.length > 0 ? filtered : candidates;
       const next = pool[Math.floor(Math.random() * pool.length)];
@@ -1258,33 +1594,443 @@
 
     function updateAllViews() {
       updateSaxModeUI();
-      renderPianoKeyboard();
-      renderQuestionCard();
-      renderCircleOfFifthsSvg();
+      if (state.activeScreen === 1) {
+        renderPianoKeyboard();
+        renderQuestionCard();
+        renderCircleOfFifthsSvg();
+      } else {
+        renderDrillView();
+      }
     }
 
-    // イベントリスナー登録
-    document.addEventListener('DOMContentLoaded', () => {
-      // 初期描画
-      updateAllViews();
+    /**
+     * ============================================================================
+     * 6. 画面2：調号（♯・♭）法則＆当てはめドリル ロジック・UI描画
+     * ============================================================================
+     */
+    function pickNextDrillQuestion() {
+      state.isPlayingSequence = false;
+      const d = state.drill;
 
-      // 答えの表示/非表示トグル
-      document.getElementById('toggleAnswerBtn').addEventListener('click', () => {
-        state.isAnswerVisible = !state.isAnswerVisible;
-        updateAllViews();
-        if (state.isAnswerVisible) {
-          // 答えを開いたときに主音を鳴らす（サックスモードON時は実音で発音）
-          playPianoTone(state.currentScale.midi[0], 0.65);
+      let candidates = DRILL_SCALES_DATA;
+      if (d.filter === 'sharp') {
+        candidates = DRILL_SCALES_DATA.filter((s) => s.type === 'sharp');
+      } else if (d.filter === 'flat') {
+        candidates = DRILL_SCALES_DATA.filter((s) => s.type === 'flat');
+      }
+
+      const withoutCurrent = candidates.filter((s) => s.id !== d.currentQuestion.id);
+      const pool = withoutCurrent.length > 0 ? withoutCurrent : candidates;
+      const nextQ = pool[Math.floor(Math.random() * pool.length)];
+
+      d.currentQuestion = nextQ;
+      d.questionNumber += 1;
+      d.selectedType = null;
+      d.selectedCount = 0;
+      d.isAnswered = false;
+      d.isCorrect = false;
+
+      renderDrillView();
+    }
+
+    function selectDrillType(type) {
+      if (state.drill.isAnswered) return;
+      state.drill.selectedType = type;
+      // 種類を切り替えた際に、未選択ならそのまま、既に選択数があれば維持
+      renderDrillView();
+    }
+
+    function selectDrillNoteUpTo(indexOneBased) {
+      if (state.drill.isAnswered) return;
+      if (!state.drill.selectedType) {
+        showToast('先に STEP 1 で「♯系」または「♭系」を選んでください');
+        return;
+      }
+      // 同じボタンをもう一度押したらトグル解除、そうでなければ 1〜indexOneBased まで範囲選択
+      if (state.drill.selectedCount === indexOneBased) {
+        state.drill.selectedCount = indexOneBased - 1;
+      } else {
+        state.drill.selectedCount = indexOneBased;
+      }
+      renderDrillView();
+    }
+
+    function checkDrillAnswer() {
+      const d = state.drill;
+      if (d.isAnswered) return;
+
+      if (!d.selectedType) {
+        showToast('STEP 1 の「♯（シャープ）系」か「♭（フラット）系」を選択してください');
+        return;
+      }
+      if (d.selectedCount === 0) {
+        showToast('STEP 2 でどこまで調号がつくか音ボタンをタップしてください');
+        return;
+      }
+
+      const q = d.currentQuestion;
+      const isCorrect = d.selectedType === q.type && d.selectedCount === q.count;
+
+      d.isAnswered = true;
+      d.isCorrect = isCorrect;
+      d.totalAnswered += 1;
+
+      if (isCorrect) {
+        d.totalCorrect += 1;
+        d.streak += 1;
+        // 正解時は主音を心地よく鳴らす
+        playPianoTone(q.midi[0], 0.65);
+      } else {
+        d.streak = 0;
+        // 不正解時は低めの音で優しく通知
+        playPianoTone(48, 0.35);
+      }
+
+      renderDrillView();
+    }
+
+    function renderDrillView() {
+      const d = state.drill;
+      const q = d.currentQuestion;
+
+      // 1. ステータスバー更新
+      document.getElementById('drillQuestionBadge').textContent = `第 ${d.questionNumber} 問`;
+      document.getElementById('drillStreakCount').textContent = `${d.streak} 連続`;
+      const accuracyPct = d.totalAnswered > 0 ? Math.round((d.totalCorrect / d.totalAnswered) * 100) : 0;
+      document.getElementById('drillAccuracyText').textContent =
+        d.totalAnswered > 0 ? `${accuracyPct}% (${d.totalCorrect}/${d.totalAnswered})` : '- % (0/0)';
+
+      // 2. 出題キー表示
+      document.getElementById('drillKeyEn').textContent = q.nameEn;
+      document.getElementById('drillKeyJa').textContent = q.nameJa;
+
+      // 3. Step 1 ボタンの見た目更新
+      const sharpBtn = document.getElementById('selectTypeSharpBtn');
+      const flatBtn = document.getElementById('selectTypeFlatBtn');
+
+      if (d.selectedType === 'sharp') {
+        sharpBtn.className = 'p-3.5 sm:p-4 rounded-xl border-2 border-teal bg-teal-light/60 text-navy font-bold shadow-xs transition flex flex-col sm:flex-row items-center justify-center gap-2 cursor-pointer ring-2 ring-teal/30';
+        flatBtn.className = 'p-3.5 sm:p-4 rounded-xl border-2 border-slate-200 bg-white hover:border-coral/50 text-slate-500 font-bold transition flex flex-col sm:flex-row items-center justify-center gap-2 cursor-pointer';
+      } else if (d.selectedType === 'flat') {
+        flatBtn.className = 'p-3.5 sm:p-4 rounded-xl border-2 border-coral bg-coral-light/60 text-navy font-bold shadow-xs transition flex flex-col sm:flex-row items-center justify-center gap-2 cursor-pointer ring-2 ring-coral/30';
+        sharpBtn.className = 'p-3.5 sm:p-4 rounded-xl border-2 border-slate-200 bg-white hover:border-teal/50 text-slate-500 font-bold transition flex flex-col sm:flex-row items-center justify-center gap-2 cursor-pointer';
+      } else {
+        sharpBtn.className = 'p-3.5 sm:p-4 rounded-xl border-2 border-slate-200 bg-white hover:border-teal/60 text-navy font-bold transition flex flex-col sm:flex-row items-center justify-center gap-2 cursor-pointer';
+        flatBtn.className = 'p-3.5 sm:p-4 rounded-xl border-2 border-slate-200 bg-white hover:border-coral/60 text-navy font-bold transition flex flex-col sm:flex-row items-center justify-center gap-2 cursor-pointer';
+      }
+
+      // 4. Step 2 7音ボタン描画
+      const placeholder = document.getElementById('drillStep2Placeholder');
+      const gridEl = document.getElementById('drillNoteButtonsGrid');
+      const hintRow = document.getElementById('drillNoteOrderHint');
+      const summaryBadge = document.getElementById('drillSelectionSummary');
+
+      if (!d.selectedType) {
+        placeholder.classList.remove('hidden');
+        gridEl.classList.add('hidden');
+        gridEl.classList.remove('grid');
+        hintRow.classList.add('hidden');
+        summaryBadge.textContent = '未選択';
+        summaryBadge.className = 'text-xs font-extrabold px-2.5 py-1 rounded-full bg-slate-200 text-slate-600';
+      } else {
+        placeholder.classList.add('hidden');
+        gridEl.classList.remove('hidden');
+        gridEl.classList.add('grid');
+        hintRow.classList.remove('hidden');
+
+        const orderArray = d.selectedType === 'sharp' ? SHARP_ORDER : FLAT_ORDER;
+        const symbol = d.selectedType === 'sharp' ? '♯' : '♭';
+
+        if (d.selectedCount === 0) {
+          summaryBadge.textContent = `${symbol} をいくつ付けるか選択中…`;
+          summaryBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700';
+        } else {
+          const selectedNames = orderArray
+            .slice(0, d.selectedCount)
+            .map((item) => `${item.ja}${symbol}`)
+            .join('・');
+          summaryBadge.textContent = `選択中: ${symbol} ${d.selectedCount}つ（${selectedNames}）`;
+          summaryBadge.className =
+            d.selectedType === 'sharp'
+              ? 'text-xs font-extrabold px-3 py-1 rounded-full bg-teal text-white'
+              : 'text-xs font-extrabold px-3 py-1 rounded-full bg-coral text-white';
         }
-      });
 
-      // 次のスケール（ランダム出題）
-      document.getElementById('nextQuestionBtn').addEventListener('click', pickNextRandomScale);
+        gridEl.innerHTML = orderArray
+          .map((item, idx) => {
+            const countNum = idx + 1;
+            const isSelected = countNum <= d.selectedCount;
+            const isEndpoint = countNum === d.selectedCount;
 
-      // スケール試聴ボタン
-      document.getElementById('playScaleBtn').addEventListener('click', playCurrentScaleSequence);
+            let btnStyle = 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700';
+            if (isSelected) {
+              if (d.selectedType === 'sharp') {
+                btnStyle = isEndpoint
+                  ? 'bg-teal text-white border-teal ring-2 ring-teal-mid shadow-sm scale-[1.03]'
+                  : 'bg-teal/85 text-white border-teal';
+              } else {
+                btnStyle = isEndpoint
+                  ? 'bg-coral text-white border-coral ring-2 ring-coral-mid shadow-sm scale-[1.03]'
+                  : 'bg-coral/85 text-white border-coral';
+              }
+            }
 
-      // 音名ラベル表示モード切り替え
+            return `
+              <button type="button"
+                onclick="selectDrillNoteUpTo(${countNum})"
+                ${d.isAnswered ? 'disabled' : ''}
+                class="py-3 px-1 rounded-xl border-2 text-center transition cursor-pointer flex flex-col items-center justify-center ${btnStyle} ${d.isAnswered ? 'opacity-90 cursor-default' : ''}">
+                <span class="text-[10px] font-bold opacity-80">${countNum}個目</span>
+                <span class="text-sm sm:text-base font-black leading-tight mt-0.5">
+                  ${item.ja}${isSelected ? symbol : ''}
+                </span>
+                <span class="text-[10px] opacity-75 mt-0.5">${item.en[0]}${isSelected ? symbol : ''}</span>
+              </button>
+            `;
+          })
+          .join('');
+      }
+
+      // 5. 答え合わせボタン状態 ＆ 結果解説パネル描画
+      const checkBtn = document.getElementById('checkDrillAnswerBtn');
+      const resultPanel = document.getElementById('drillResultPanel');
+
+      if (!d.isAnswered) {
+        checkBtn.classList.remove('opacity-50', 'pointer-events-none');
+        resultPanel.classList.add('hidden');
+      } else {
+        checkBtn.classList.add('opacity-50', 'pointer-events-none');
+        resultPanel.classList.remove('hidden');
+        renderDrillResultDetails();
+      }
+    }
+
+    function renderDrillResultDetails() {
+      const d = state.drill;
+      const q = d.currentQuestion;
+      const banner = document.getElementById('drillVerdictBanner');
+      const sigLabel = q.type === 'sharp' ? `♯（シャープ）${q.count}つ` : `♭（フラット）${q.count}つ`;
+
+      // 1. 正解/不正解バナー
+      if (d.isCorrect) {
+        banner.className = 'rounded-2xl p-4 sm:p-5 border-2 border-teal bg-teal-light/50 flex flex-col sm:flex-row items-center justify-between gap-4 animate-pop-in';
+        banner.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-full bg-teal text-white flex items-center justify-center text-xl font-black shrink-0 shadow-xs">
+              ◎
+            </div>
+            <div>
+              <div class="text-base sm:text-lg font-black text-teal">大正解！バッチリ法則が身についています</div>
+              <p class="text-xs sm:text-sm text-navy font-bold mt-0.5">
+                ${q.nameEn} の調号：<strong>${sigLabel}（${q.accidentalsJa}）</strong>
+              </p>
+            </div>
+          </div>
+          <span class="px-3 py-1.5 rounded-xl bg-white border border-teal/30 text-teal text-xs font-extrabold shrink-0">
+            ${d.streak} 問連続正解中！
+          </span>
+        `;
+      } else {
+        const userSymbol = d.selectedType === 'sharp' ? '♯' : '♭';
+        const userOrder = d.selectedType === 'sharp' ? SHARP_ORDER : FLAT_ORDER;
+        const userList = userOrder
+          .slice(0, d.selectedCount)
+          .map((item) => `${item.ja}${userSymbol}`)
+          .join('・');
+
+        banner.className = 'rounded-2xl p-4 sm:p-5 border-2 border-coral bg-coral-light/60 flex flex-col sm:flex-row items-center justify-between gap-4 animate-pop-in';
+        banner.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-full bg-coral text-white flex items-center justify-center text-xl font-black shrink-0 shadow-xs">
+              ！
+            </div>
+            <div>
+              <div class="text-base sm:text-lg font-black text-coral">おしい！正解を確認しよう</div>
+              <p class="text-xs sm:text-sm text-navy font-bold mt-0.5">
+                正解は <strong>${sigLabel}（${q.accidentalsJa}）</strong> です
+              </p>
+              <p class="text-[11px] text-slate-600 mt-0.5">
+                あなたの解答：${userSymbol} ${d.selectedCount}つ（${userList}）
+              </p>
+            </div>
+          </div>
+        `;
+      }
+
+      // 2. 法則の導き方ビジュアル解説
+      const keywordBadge = document.getElementById('drillRuleKeywordBadge');
+      const derivationContainer = document.getElementById('drillRuleDerivationContent');
+
+      if (q.type === 'sharp') {
+        keywordBadge.textContent = '♯の合言葉：ファ・ド・ソ・レ・ラ・ミ・シ';
+        keywordBadge.className = 'text-xs font-extrabold px-3 py-1 rounded-full bg-teal-light text-teal border border-teal/30';
+
+        // 主音の1個下の音（SHARP_ORDER の q.count - 1 番目）
+        const lowerNoteObj = SHARP_ORDER[q.count - 1];
+        const lowerNoteJa = `${lowerNoteObj.ja}（${lowerNoteObj.en}）`;
+
+        const orderVisualHtml = SHARP_ORDER.map((item, idx) => {
+          const isIncluded = idx < q.count;
+          const isTargetEnd = idx === q.count - 1;
+          return `
+            <div class="relative p-2 rounded-xl border text-center transition ${
+              isTargetEnd
+                ? 'bg-teal text-white border-teal ring-2 ring-teal-mid shadow-xs'
+                : isIncluded
+                ? 'bg-teal-light/80 text-navy border-teal-mid font-extrabold'
+                : 'bg-slate-50 text-slate-400 border-slate-200'
+            }">
+              ${isTargetEnd ? `<span class="absolute -top-2.5 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded bg-navy text-white text-[9px] font-bold whitespace-nowrap">1個下の音</span>` : ''}
+              <div class="text-xs sm:text-sm font-black mt-0.5">${item.ja}${isIncluded ? '♯' : ''}</div>
+              <div class="text-[10px] opacity-80">${idx + 1}番目</div>
+            </div>
+          `;
+        }).join('');
+
+        derivationContainer.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            <div class="p-3 rounded-xl bg-cream border border-slate-200">
+              <span class="text-[10px] font-bold text-slate-400 block">① スタート（主音）</span>
+              <strong class="text-sm text-navy">${q.nameEn}（${q.rootJaShort}）</strong>
+            </div>
+            <div class="p-3 rounded-xl bg-cream border border-slate-200">
+              <span class="text-[10px] font-bold text-slate-400 block">② 主音の「1個下の音（半音下）」</span>
+              <strong class="text-sm text-teal">${lowerNoteJa}</strong>
+            </div>
+            <div class="p-3 rounded-xl bg-teal-light/40 border border-teal/30">
+              <span class="text-[10px] font-bold text-teal block">③ 「ファ」からその音まで♯をつける</span>
+              <strong class="text-sm text-navy">${q.accidentalsJa}（計${q.count}個）</strong>
+            </div>
+          </div>
+
+          <div class="pt-2">
+            <div class="text-[11px] font-bold text-slate-500 mb-2">
+              「ファ・ド・ソ・レ・ラ・ミ・シ」の先頭から、1個下の音「<strong>${lowerNoteObj.ja}</strong>」までをすべて♯にします：
+            </div>
+            <div class="grid grid-cols-7 gap-1.5 sm:gap-2 pt-2">
+              ${orderVisualHtml}
+            </div>
+          </div>
+        `;
+      } else {
+        // ♭系の導き方解説
+        keywordBadge.textContent = '♭の合言葉：シ・ミ・ラ・レ・ソ・ド・ファ（ミ・シ・ラ・レ・ソ・ド・ファ）';
+        keywordBadge.className = 'text-xs font-extrabold px-3 py-1 rounded-full bg-coral-light text-coral border border-coral/30';
+
+        const isFMajor = q.id === 'F';
+        // F Major 以外では、FLAT_ORDER[q.count - 2] が主音、FLAT_ORDER[q.count - 1] が「＋1つ先」の音
+        const rootIdxInFlat = isFMajor ? -1 : q.count - 2;
+        const plusOneIdxInFlat = q.count - 1;
+        const plusOneNoteObj = FLAT_ORDER[plusOneIdxInFlat];
+
+        const orderVisualHtml = FLAT_ORDER.map((item, idx) => {
+          const isIncluded = idx < q.count;
+          const isRootPos = idx === rootIdxInFlat;
+          const isPlusOnePos = idx === plusOneIdxInFlat;
+
+          let topBadge = '';
+          if (isRootPos) {
+            topBadge = `<span class="absolute -top-2.5 left-1/2 -translate-x-1/2 px-1.5 rounded bg-navy text-white text-[9px] font-bold whitespace-nowrap">主音</span>`;
+          } else if (isPlusOnePos) {
+            topBadge = `<span class="absolute -top-2.5 left-1/2 -translate-x-1/2 px-1.5 rounded bg-coral text-white text-[9px] font-bold whitespace-nowrap">${isFMajor ? '例外で1つ' : '＋1つ先'}</span>`;
+          }
+
+          return `
+            <div class="relative p-2 rounded-xl border text-center transition ${
+              isPlusOnePos
+                ? 'bg-coral text-white border-coral ring-2 ring-coral-mid shadow-xs'
+                : isIncluded
+                ? 'bg-coral-light/85 text-navy border-coral font-extrabold'
+                : 'bg-slate-50 text-slate-400 border-slate-200'
+            }">
+              ${topBadge}
+              <div class="text-xs sm:text-sm font-black mt-0.5">${item.ja}${isIncluded ? '♭' : ''}</div>
+              <div class="text-[10px] opacity-80">${idx + 1}番目</div>
+            </div>
+          `;
+        }).join('');
+
+        const step2Text = isFMajor
+          ? '「ファ」スタートは例外ルール！先頭の「シ♭」1つだけにつきます'
+          : `順番の中の主音「<strong>${FLAT_ORDER[rootIdxInFlat].ja}</strong>」の<strong>＋1つ先（隣）</strong>にある「<strong>${plusOneNoteObj.ja}</strong>」まで！`;
+
+        derivationContainer.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            <div class="p-3 rounded-xl bg-cream border border-slate-200">
+              <span class="text-[10px] font-bold text-slate-400 block">① スタート（主音）</span>
+              <strong class="text-sm text-navy">${q.nameEn}（${q.rootJaShort}）</strong>
+            </div>
+            <div class="p-3 rounded-xl bg-cream border border-slate-200">
+              <span class="text-[10px] font-bold text-slate-400 block">② 主音から「＋1つ先」の法則</span>
+              <span class="text-xs text-coral font-bold">${step2Text}</span>
+            </div>
+            <div class="p-3 rounded-xl bg-coral-light/40 border border-coral/30">
+              <span class="text-[10px] font-bold text-coral block">③ 先頭からそこまで♭をつける</span>
+              <strong class="text-sm text-navy">${q.accidentalsJa}（計${q.count}個）</strong>
+            </div>
+          </div>
+
+          <div class="pt-2">
+            <div class="text-[11px] font-bold text-slate-500 mb-2">
+              ♭の並び順（シ・ミ・ラ・レ・ソ・ド・ファ）で「${q.accidentalsJa}」まで♭をつけます：
+            </div>
+            <div class="grid grid-cols-7 gap-1.5 sm:gap-2 pt-2">
+              ${orderVisualHtml}
+            </div>
+          </div>
+        `;
+      }
+
+      // 3. 正解スケールの8音カード描画
+      const scaleGrid = document.getElementById('drillScaleNotesGrid');
+      scaleGrid.innerHTML = q.notesEn
+        .map((enNote, idx) => {
+          const isRoot = idx === 0 || idx === 7;
+          const isAltered = q.alteredIndices.includes(idx);
+          const midi = q.midi[idx];
+
+          let cardStyle = 'bg-slate-50 border-slate-200 text-navy hover:bg-teal-light/40';
+          let tag = `<span class="text-[10px] text-slate-400">${idx + 1}音目</span>`;
+
+          if (isRoot) {
+            cardStyle = 'bg-coral-light/60 border-coral text-navy hover:bg-coral-light';
+            tag = `<span class="text-[10px] font-bold text-coral">${idx === 0 ? '主音(1)' : '8度(1)'}</span>`;
+          } else if (isAltered) {
+            cardStyle =
+              q.type === 'sharp'
+                ? 'bg-teal-light/70 border-teal-mid text-navy hover:bg-teal-light'
+                : 'bg-coral-light/50 border-coral/70 text-navy hover:bg-coral-light';
+            tag = `<span class="text-[10px] font-bold ${q.type === 'sharp' ? 'text-teal' : 'text-coral'}">${idx + 1}音目(調号)</span>`;
+          }
+
+          return `
+            <button type="button" onclick="playPianoTone(${midi})"
+              class="p-2 rounded-xl border text-center transition active:scale-95 cursor-pointer ${cardStyle}">
+              ${tag}
+              <div class="text-base sm:text-lg font-black leading-tight mt-0.5">${enNote}</div>
+              <div class="text-[11px] font-medium text-slate-600">${q.notesJa[idx]}</div>
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    /**
+     * ============================================================================
+     * 7. 初期化 ＆ イベントリスナー登録
+     * ============================================================================
+     */
+    document.addEventListener('DOMContentLoaded', () => {
+      // 画面1の初期描画
+      updateAllViews();
+      // 画面2の初期問題セット（ランダム）
+      state.drill.currentQuestion = DRILL_SCALES_DATA[Math.floor(Math.random() * DRILL_SCALES_DATA.length)];
+
+      // --- 画面切り替えタブ ---
+      document.getElementById('tabScreen1Btn').addEventListener('click', () => switchScreen(1));
+      document.getElementById('tabScreen2Btn').addEventListener('click', () => switchScreen(2));
+
+      // --- 共通ヘッダー操作 ---
       const labelModes = [
         { id: 'both', text: '音名: C D E / ドレミ' },
         { id: 'en', text: '音名: C D E のみ' },
@@ -1296,16 +2042,29 @@
         labelModeIdx = (labelModeIdx + 1) % labelModes.length;
         state.labelMode = labelModes[labelModeIdx].id;
         document.getElementById('noteLabelModeText').textContent = labelModes[labelModeIdx].text;
-        renderPianoKeyboard();
+        if (state.activeScreen === 1) renderPianoKeyboard();
       });
 
-      // サックスモード (in E♭) 切り替え
       document.getElementById('toggleSaxModeBtn').addEventListener('click', () => {
         state.saxMode = !state.saxMode;
         updateAllViews();
       });
 
-      // フィルターボタン（全12キー / ♯系 / ♭系）
+      // --- 画面1 操作イベント ---
+      document.getElementById('toggleAnswerBtn').addEventListener('click', () => {
+        state.isAnswerVisible = !state.isAnswerVisible;
+        updateAllViews();
+        if (state.isAnswerVisible) {
+          playPianoTone(state.currentScale.midi[0], 0.65);
+        }
+      });
+
+      document.getElementById('nextQuestionBtn').addEventListener('click', pickNextRandomScale);
+
+      document.getElementById('playScaleBtn').addEventListener('click', () => {
+        playScaleSequence(state.currentScale, 'playScaleBtn');
+      });
+
       document.querySelectorAll('.filter-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.filter = btn.dataset.filter;
@@ -1317,7 +2076,6 @@
         });
       });
 
-      // 五度圏リファレンス開閉
       document.getElementById('toggleCircleBtn').addEventListener('click', () => {
         state.isCircleOpen = !state.isCircleOpen;
         const body = document.getElementById('circleReferenceBody');
@@ -1334,6 +2092,67 @@
           body.classList.add('hidden');
           label.textContent = '開く';
           chevron.classList.remove('rotate-180');
+        }
+      });
+
+      // --- 画面2（調号法則＆当てはめドリル）操作イベント ---
+      document.getElementById('selectTypeSharpBtn').addEventListener('click', () => selectDrillType('sharp'));
+      document.getElementById('selectTypeFlatBtn').addEventListener('click', () => selectDrillType('flat'));
+
+      document.getElementById('clearDrillSelectionBtn').addEventListener('click', () => {
+        if (state.drill.isAnswered) return;
+        state.drill.selectedCount = 0;
+        renderDrillView();
+      });
+
+      document.getElementById('checkDrillAnswerBtn').addEventListener('click', checkDrillAnswer);
+      document.getElementById('nextDrillQuestionBtn').addEventListener('click', pickNextDrillQuestion);
+
+      document.getElementById('playDrillScaleBtn').addEventListener('click', () => {
+        playScaleSequence(state.drill.currentQuestion, 'playDrillScaleBtn');
+      });
+
+      document.querySelectorAll('.drill-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.drill.filter = btn.dataset.drillFilter;
+          document.querySelectorAll('.drill-filter-btn').forEach((b) => {
+            b.className = 'drill-filter-btn px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-navy transition';
+          });
+          btn.className = 'drill-filter-btn px-2.5 py-1 rounded-md font-bold bg-white text-navy shadow-xs transition';
+          pickNextDrillQuestion();
+        });
+      });
+
+      document.getElementById('toggleDrillRuleGuideBtn').addEventListener('click', () => {
+        state.drill.isRuleGuideOpen = !state.drill.isRuleGuideOpen;
+        const body = document.getElementById('drillRuleGuideBody');
+        const label = document.getElementById('drillRuleGuideLabel');
+        const chevron = document.getElementById('drillRuleGuideChevron');
+        const btn = document.getElementById('toggleDrillRuleGuideBtn');
+
+        btn.setAttribute('aria-expanded', String(state.drill.isRuleGuideOpen));
+        if (state.drill.isRuleGuideOpen) {
+          body.classList.remove('hidden');
+          label.textContent = '閉じる';
+          chevron.classList.add('rotate-180');
+        } else {
+          body.classList.add('hidden');
+          label.textContent = '開く';
+          chevron.classList.remove('rotate-180');
+        }
+      });
+
+      // キーボードショートカット（画面2でEnterキーによる連続解答・次問題遷移）
+      document.addEventListener('keydown', (e) => {
+        if (state.activeScreen !== 2) return;
+        if (e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT') return;
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (!state.drill.isAnswered) {
+            checkDrillAnswer();
+          } else {
+            pickNextDrillQuestion();
+          }
         }
       });
     });
