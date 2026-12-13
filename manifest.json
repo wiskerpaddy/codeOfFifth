@@ -1,0 +1,24 @@
+{
+  "name": "五度圏＆メジャースケール練習帳",
+  "short_name": "五度圏練習帳",
+  "description": "頭で調号を整理して、鍵盤と耳で覚える音楽理論トレーニングアプリ",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FAF8F5",
+  "theme_color": "#1E293B",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
